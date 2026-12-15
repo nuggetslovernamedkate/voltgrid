@@ -1,0 +1,80 @@
+name: VoltGrid CI Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate data/data.json schema
+        run: |
+          node -e "
+            const fs = require('fs');
+            const data = JSON.parse(fs.readFileSync('data/data.json', 'utf8'));
+            if (!Array.isArray(data.powerSystems) || data.powerSystems.length < 6) {
+              throw new Error('Expected at least 6 powerSystems in data.json');
+            }
+            if (!Array.isArray(data.appliances) || data.appliances.length < 15) {
+              throw new Error('Expected at least 15 appliances in data.json');
+            }
+            console.log('JSON valid:', data.powerSystems.length, 'systems,', data.appliances.length, 'appliances');
+          "
+
+      - name: Run unit tests for physicsEngine.js
+        run: |
+          node -e "
+            const assert = require('assert');
+            const physics = require('./js/physicsEngine.js');
+
+            // 1. Edge case: 0 active appliances
+            const emptyRes = physics.simulateBattery24h({
+              system: { capacityWh: 1024, nominalWatts: 1800, surgeWatts: 2700, maxChargeWatts: 1200 },
+              appliances: []
+            });
+            assert.strictEqual(emptyRes.continuousWatts, 0);
+            assert.strictEqual(emptyRes.minSoc, 100);
+            assert.strictEqual(emptyRes.alerts.length, 0);
+
+            // 2. Edge case: Peak surge exceeds inverter limit
+            const surgeRes = physics.simulateBattery24h({
+              system: { capacityWh: 768, nominalWatts: 800, surgeWatts: 1400, maxChargeWatts: 600 },
+              appliances: [{ nominalWatts: 140, surgeWatts: 1550, dutyCycle: 0.4, group: 'critical', hours: 24, enabled: true }]
+            });
+            assert.ok(surgeRes.alerts.some(a => a.includes('Пік 1550 Вт')));
+
+            // 3. Edge case: Deep discharge to 0%
+            const drainRes = physics.simulateBattery24h({
+              system: { capacityWh: 768, nominalWatts: 2000, surgeWatts: 3000, maxChargeWatts: 600 },
+              schedule: '12h',
+              appliances: [{ nominalWatts: 1500, surgeWatts: 1550, dutyCycle: 1, group: 'critical', hours: 24, enabled: true }]
+            });
+            assert.strictEqual(drainRes.minSoc, 0);
+            console.log('All physicsEngine edge-case tests passed!');
+          "
+
+      - name: Verify HTML5 pages and Open Graph tags
+        run: |
+          node -e "
+            const fs = require('fs');
+            const pages = ['index.html', 'simulator.html', 'catalog.html', 'audit.html'];
+            for (const page of pages) {
+              if (!fs.existsSync(page)) throw new Error('Missing ' + page);
+              const html = fs.readFileSync(page, 'utf8');
+              if (!html.includes('<!DOCTYPE html>')) throw new Error('Missing DOCTYPE in ' + page);
+              if (!html.includes('og:title')) throw new Error('Missing Open Graph tags in ' + page);
+            }
+            console.log('All 4 HTML5 pages verified.');
+          "

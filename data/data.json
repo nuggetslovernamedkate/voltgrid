@@ -1,6 +1,20 @@
 {
   "powerSystems": [
     {
+      "id": "compact-nmc-768",
+      "name": "Compact Station 768 Вт·год (NMC)",
+      "type": "station",
+      "chemistry": "Li-ion NMC",
+      "capacityWh": 768,
+      "nominalWatts": 800,
+      "surgeWatts": 1400,
+      "maxChargeWatts": 600,
+      "efficiency": 0.88,
+      "dod": 0.8,
+      "priceUah": 24900,
+      "image": "assets/img/station-compact.webp"
+    },
+    {
       "id": "ecoflow-delta-2",
       "name": "Portable Station 1024 Вт·год",
       "type": "station",
@@ -12,6 +26,20 @@
       "efficiency": 0.9,
       "dod": 0.9,
       "priceUah": 38900,
+      "image": "assets/img/station-1kwh.webp"
+    },
+    {
+      "id": "station-15kwh-lfp",
+      "name": "Portable Station 1536 Вт·год",
+      "type": "station",
+      "chemistry": "LiFePO4",
+      "capacityWh": 1536,
+      "nominalWatts": 2000,
+      "surgeWatts": 3600,
+      "maxChargeWatts": 1500,
+      "efficiency": 0.9,
+      "dod": 0.9,
+      "priceUah": 49500,
       "image": "assets/img/station-1kwh.webp"
     },
     {
@@ -29,6 +57,34 @@
       "image": "assets/img/station-2kwh.webp"
     },
     {
+      "id": "station-36kwh-max",
+      "name": "Portable Station 3600 Вт·год Pro",
+      "type": "station",
+      "chemistry": "LiFePO4",
+      "capacityWh": 3600,
+      "nominalWatts": 3600,
+      "surgeWatts": 7200,
+      "maxChargeWatts": 2400,
+      "efficiency": 0.91,
+      "dod": 0.9,
+      "priceUah": 96000,
+      "image": "assets/img/station-2kwh.webp"
+    },
+    {
+      "id": "hybrid-3kw-lifepo4",
+      "name": "Інвертор 3.5 кВт + АКБ 2.56 кВт·год",
+      "type": "hybrid",
+      "chemistry": "LiFePO4",
+      "capacityWh": 2560,
+      "nominalWatts": 3500,
+      "surgeWatts": 7000,
+      "maxChargeWatts": 2000,
+      "efficiency": 0.91,
+      "dod": 0.9,
+      "priceUah": 58000,
+      "image": "assets/img/hybrid-system.webp"
+    },
+    {
       "id": "hybrid-5kw-lifepo4",
       "name": "Інвертор 5 кВт + АКБ 5.12 кВт·год",
       "type": "hybrid",
@@ -41,20 +97,6 @@
       "dod": 0.9,
       "priceUah": 89500,
       "image": "assets/img/hybrid-system.webp"
-    },
-    {
-      "id": "compact-nmc-768",
-      "name": "Compact Station 768 Вт·год (NMC)",
-      "type": "station",
-      "chemistry": "Li-ion NMC",
-      "capacityWh": 768,
-      "nominalWatts": 800,
-      "surgeWatts": 1400,
-      "maxChargeWatts": 600,
-      "efficiency": 0.88,
-      "dod": 0.8,
-      "priceUah": 24900,
-      "image": "assets/img/station-compact.webp"
     }
   ],
   "appliances": [
@@ -89,6 +131,56 @@
       "enabled": true
     },
     {
+      "id": "security-ajax",
+      "name": "Охорона + Відеокамери",
+      "nominalWatts": 25,
+      "surgeWatts": 35,
+      "dutyCycle": 1.0,
+      "defaultGroup": "critical",
+      "defaultHours": 24,
+      "enabled": false
+    },
+    {
+      "id": "freezer-chest",
+      "name": "Морозильна камера",
+      "nominalWatts": 110,
+      "surgeWatts": 850,
+      "dutyCycle": 0.45,
+      "defaultGroup": "critical",
+      "defaultHours": 24,
+      "enabled": false
+    },
+    {
+      "id": "medical-nebulizer",
+      "name": "Мед. концентратор / Небулайзер",
+      "nominalWatts": 180,
+      "surgeWatts": 360,
+      "dutyCycle": 0.8,
+      "defaultGroup": "critical",
+      "defaultHours": 4,
+      "enabled": false
+    },
+    {
+      "id": "well-pump",
+      "name": "Свердловинний насос",
+      "nominalWatts": 750,
+      "surgeWatts": 2250,
+      "dutyCycle": 0.25,
+      "defaultGroup": "critical",
+      "defaultHours": 2,
+      "enabled": false
+    },
+    {
+      "id": "office-nas-switch",
+      "name": "Офісний NAS + PoE-світч",
+      "nominalWatts": 85,
+      "surgeWatts": 130,
+      "dutyCycle": 1.0,
+      "defaultGroup": "critical",
+      "defaultHours": 24,
+      "enabled": false
+    },
+    {
       "id": "workstation-laptop",
       "name": "ПК + Монітор",
       "nominalWatts": 160,
@@ -109,6 +201,16 @@
       "enabled": true
     },
     {
+      "id": "oled-tv",
+      "name": "Телевізор 55\"",
+      "nominalWatts": 110,
+      "surgeWatts": 140,
+      "dutyCycle": 0.9,
+      "defaultGroup": "comfort",
+      "defaultHours": 4,
+      "enabled": false
+    },
+    {
       "id": "water-boiler",
       "name": "Бойлер 50 л",
       "nominalWatts": 1500,
@@ -119,13 +221,43 @@
       "enabled": false
     },
     {
-      "id": "oled-tv",
-      "name": "Телевізор 55\"",
-      "nominalWatts": 110,
-      "surgeWatts": 140,
-      "dutyCycle": 0.9,
+      "id": "microwave-oven",
+      "name": "Мікрохвильова піч",
+      "nominalWatts": 1100,
+      "surgeWatts": 1450,
+      "dutyCycle": 0.15,
       "defaultGroup": "comfort",
-      "defaultHours": 4,
+      "defaultHours": 1,
+      "enabled": false
+    },
+    {
+      "id": "coffee-machine",
+      "name": "Кавомашина автоматична",
+      "nominalWatts": 1350,
+      "surgeWatts": 1600,
+      "dutyCycle": 0.15,
+      "defaultGroup": "comfort",
+      "defaultHours": 1,
+      "enabled": false
+    },
+    {
+      "id": "washing-machine",
+      "name": "Пральна машина",
+      "nominalWatts": 1900,
+      "surgeWatts": 2400,
+      "dutyCycle": 0.45,
+      "defaultGroup": "comfort",
+      "defaultHours": 2,
+      "enabled": false
+    },
+    {
+      "id": "split-ac-inverter",
+      "name": "Кондиціонер інверторний",
+      "nominalWatts": 900,
+      "surgeWatts": 1350,
+      "dutyCycle": 0.6,
+      "defaultGroup": "comfort",
+      "defaultHours": 5,
       "enabled": false
     }
   ]

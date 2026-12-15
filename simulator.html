@@ -57,7 +57,7 @@
   <!-- SortableJS + Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
-
+  <script src="js/physicsEngine.js" defer></script>
   <style>
     /* ==========================================================================
        1. ТИПОГРАФІКА SAN FRANCISCO (SF Pro + SF Compact)
@@ -634,7 +634,7 @@
        ========================================================================= -->
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
-      // Резервні дані на випадок, якщо data/data.json ще не створено
+      // Резервні дані на випадок, якщо data/data.json недоступний
       const FALLBACK_DATA = {
         powerSystems: [
           {
@@ -681,7 +681,7 @@
         console.warn('Використано локальний фолбек даних:', err);
       }
 
-      // 2. Стан симулятора
+      // 2. Початковий стан симулятора
       const state = {
         masterOn: true,
         systemId: catalogData.powerSystems[0].id,
@@ -695,164 +695,119 @@
         }))
       };
 
-      // Синхронізація з вибором на Головній (index.html) або в Каталозі (catalog.html)
+      // Відновлення стану з localStorage (із Головної, Каталогу або попередньої сесії щитка)
       try {
-        const selectedSystemFromCatalog = localStorage.getItem('voltgrid-selected-system');
-        if (selectedSystemFromCatalog && catalogData.powerSystems.some((s) => s.id === selectedSystemFromCatalog)) {
-          state.systemId = selectedSystemFromCatalog;
-        }
-
         const presetRaw = localStorage.getItem('voltgrid-active-preset');
         if (presetRaw) {
           const preset = JSON.parse(presetRaw);
           if (preset.systemId && catalogData.powerSystems.some((s) => s.id === preset.systemId)) {
             state.systemId = preset.systemId;
           }
+          if (preset.schedule && ['4/2', '6/3', '12h'].includes(preset.schedule)) {
+            state.schedule = preset.schedule;
+          }
+          if (typeof preset.cutoffPercent === 'number') {
+            state.cutoffPercent = Math.min(40, Math.max(15, preset.cutoffPercent));
+          }
           if (Array.isArray(preset.appliances)) {
             const presetMap = new Map(preset.appliances.map((a) => [a.id, a]));
             state.appliances = state.appliances.map((app) => {
               const match = presetMap.get(app.id);
               if (match) {
-                return { ...app, enabled: true, group: match.group, hours: match.hours };
+                const isEnabled = typeof match.enabled === 'boolean' ? match.enabled : true;
+                return {
+                  ...app,
+                  enabled: isEnabled,
+                  group: match.group || app.defaultGroup,
+                  hours: typeof match.hours === 'number' ? match.hours : app.defaultHours
+                };
               }
               return { ...app, enabled: false };
             });
           }
         }
+
+        const selectedSystemFromCatalog = localStorage.getItem('voltgrid-selected-system');
+        if (selectedSystemFromCatalog && catalogData.powerSystems.some((s) => s.id === selectedSystemFromCatalog)) {
+          state.systemId = selectedSystemFromCatalog;
+        }
       } catch {
         // Ігноруємо пошкоджений localStorage
       }
 
-      // 3. Ініціалізація випадаючого списку систем
+      // Автозбереження поточної конфігурації щитка у localStorage
+      function saveSimulatorState() {
+        try {
+          localStorage.setItem('voltgrid-selected-system', state.systemId);
+          localStorage.setItem('voltgrid-active-preset', JSON.stringify({
+            id: 'custom',
+            systemId: state.systemId,
+            schedule: state.schedule,
+            cutoffPercent: state.cutoffPercent,
+            appliances: state.appliances.map((a) => ({
+              id: a.id,
+              group: a.group,
+              hours: a.hours,
+              enabled: a.enabled
+            }))
+          }));
+        } catch {
+          // Ігноруємо обмеження сховища
+        }
+      }
+
+      // 3. Ініціалізація селектора енергосистем та контролів верхньої панелі
       const systemSelect = document.getElementById('system-select');
       systemSelect.innerHTML = catalogData.powerSystems
         .map((sys) => `<option value="${sys.id}">${sys.name}</option>`)
         .join('');
       systemSelect.value = state.systemId;
 
+      const scheduleThumb = document.getElementById('schedule-thumb');
+      const scheduleBtns = document.querySelectorAll('.schedule-btn');
+      const scheduleRatioLabel = document.getElementById('schedule-ratio-label');
+      const scheduleTextMap = {
+        '4/2': '4 год OFF / 2 год ON',
+        '6/3': '6 год OFF / 3 год ON',
+        '12h': '12 год OFF / 12 год ON'
+      };
+
+      function syncScheduleUI() {
+        const idxMap = { '4/2': 0, '6/3': 1, '12h': 2 };
+        const activeIdx = idxMap[state.schedule] ?? 0;
+        scheduleThumb.style.transform = `translateX(${activeIdx * 100}%)`;
+        scheduleRatioLabel.textContent = scheduleTextMap[state.schedule];
+
+        scheduleBtns.forEach((b, i) => {
+          const active = i === activeIdx;
+          b.setAttribute('aria-pressed', String(active));
+          b.classList.toggle('text-[var(--volt-text)]', active);
+          b.classList.toggle('font-bold', active);
+          b.classList.toggle('text-[var(--text-muted)]', !active);
+        });
+      }
+
+      const cutoffDisplay = document.getElementById('cutoff-display');
+      cutoffDisplay.textContent = `${state.cutoffPercent}%`;
+      syncScheduleUI();
+
       function getCurrentSystem() {
         return catalogData.powerSystems.find((s) => s.id === state.systemId) || catalogData.powerSystems[0];
       }
 
-      // 4. Чистий рушій фізики та математики BMS
+      // 4. Виклик чистого модуля фізики js/physicsEngine.js
       function runSimulation() {
-        const sys = getCurrentSystem();
-        const usableCapacityWh = sys.capacityWh * sys.dod * sys.efficiency;
-
-        if (!state.masterOn) {
-          return {
-            sys,
-            continuousWatts: 0,
-            peakSurgeWatts: 0,
-            criticalWatts: 0,
-            comfortWatts: 0,
-            chargeHours: 0,
-            gridOnWindow: state.schedule === '4/2' ? 2 : state.schedule === '6/3' ? 3 : 12,
-            alerts: [],
-            comfortShedTriggered: false,
-            hourlySoc: Array(25).fill(100),
-            minSoc: 100,
-            endSoc: 100
-          };
+        if (!window.VoltGridPhysics) {
+          throw new Error('Модуль js/physicsEngine.js не підключено');
         }
-
-        const activeApps = state.appliances.filter((a) => a.enabled);
-        const criticalApps = activeApps.filter((a) => a.group === 'critical');
-        const comfortApps = activeApps.filter((a) => a.group === 'comfort');
-
-        const criticalWatts = criticalApps.reduce((sum, a) => sum + a.nominalWatts, 0);
-        const comfortWatts = comfortApps.reduce((sum, a) => sum + a.nominalWatts, 0);
-        const continuousWatts = criticalWatts + comfortWatts;
-
-        // Розрахунок пікового пуску (найпотужніший пуск + номінал решти активних приладів)
-        let peakSurgeWatts = 0;
-        if (activeApps.length > 0) {
-          peakSurgeWatts = Math.max(
-            ...activeApps.map((target) => continuousWatts - target.nominalWatts + target.surgeWatts)
-          );
-        }
-
-        // Параметри графіка блекаутів на 24 години
-        const scheduleConfig = {
-          '4/2': { off: 4, on: 2 },
-          '6/3': { off: 6, on: 3 },
-          '12h': { off: 12, on: 12 }
-        }[state.schedule];
-
-        let remainingWh = usableCapacityWh;
-        const hourlySoc = [100];
-        let comfortShedTriggered = false;
-        let maxBlackoutDrainWh = 0;
-        let currentBlackoutDrainWh = 0;
-
-        for (let hour = 0; hour < 24; hour++) {
-          const cycleLen = scheduleConfig.off + scheduleConfig.on;
-          const posInCycle = hour % cycleLen;
-          const isBlackout = posInCycle < scheduleConfig.off;
-
-          if (isBlackout) {
-            const currentSoc = (remainingWh / usableCapacityWh) * 100;
-            const isShed = currentSoc <= state.cutoffPercent;
-            if (isShed && comfortApps.length > 0) {
-              comfortShedTriggered = true;
-            }
-
-            let hourDrawWh = 0;
-            for (const app of activeApps) {
-              if (isShed && app.group === 'comfort') continue;
-              const effectiveFactor = app.dutyCycle * (app.hours / 24);
-              hourDrawWh += app.nominalWatts * effectiveFactor;
-            }
-
-            remainingWh = Math.max(0, remainingWh - hourDrawWh);
-            currentBlackoutDrainWh += hourDrawWh;
-            if (currentBlackoutDrainWh > maxBlackoutDrainWh) {
-              maxBlackoutDrainWh = currentBlackoutDrainWh;
-            }
-          } else {
-            // Подача світла: заряджання батареї з урахуванням ККД зарядного модуля (0.92)
-            currentBlackoutDrainWh = 0;
-            const chargePerHourWh = sys.maxChargeWatts * 0.92;
-            remainingWh = Math.min(usableCapacityWh, remainingWh + chargePerHourWh);
-          }
-
-          hourlySoc.push(Math.round((remainingWh / usableCapacityWh) * 100));
-        }
-
-        // Час відновлення заряду після одного циклу відключення
-        const chargeHours = maxBlackoutDrainWh > 0
-          ? maxBlackoutDrainWh / (sys.maxChargeWatts * 0.92)
-          : 0;
-
-        // Перевірка аварійних умов BMS
-        const alerts = [];
-        if (peakSurgeWatts > sys.surgeWatts) {
-          alerts.push(`Пік ${peakSurgeWatts} Вт > ліміту інвертора ${sys.surgeWatts} Вт`);
-        } else if (continuousWatts > sys.nominalWatts) {
-          alerts.push(`Навантаження ${continuousWatts} Вт > номіналу ${sys.nominalWatts} Вт`);
-        }
-
-        if (chargeHours > scheduleConfig.on && continuousWatts > 0) {
-          alerts.push(`Недозаряд: потрібно ${chargeHours.toFixed(1)} год при вікні ${scheduleConfig.on} год`);
-        }
-
-        const minSoc = Math.min(...hourlySoc);
-        const endSoc = hourlySoc[hourlySoc.length - 1];
-
-        return {
-          sys,
-          continuousWatts,
-          peakSurgeWatts,
-          criticalWatts,
-          comfortWatts,
-          chargeHours,
-          gridOnWindow: scheduleConfig.on,
-          alerts,
-          comfortShedTriggered,
-          hourlySoc,
-          minSoc,
-          endSoc
-        };
+        return window.VoltGridPhysics.simulateBattery24h({
+          system: getCurrentSystem(),
+          appliances: state.appliances,
+          schedule: state.schedule,
+          cutoffPercent: state.cutoffPercent,
+          masterOn: state.masterOn,
+          durationHours: 24
+        });
       }
 
       // 5. Рендер тактильних карток-автоматів у колонки
@@ -942,7 +897,7 @@
         };
       }
 
-      let chartColors = getChartColors();
+      const chartColors = getChartColors();
       const gradientFill = ctx.createLinearGradient(0, 0, 0, 220);
       gradientFill.addColorStop(0, chartColors.fillTop);
       gradientFill.addColorStop(1, chartColors.fillBottom);
@@ -1013,11 +968,9 @@
           renderCards(res.comfortShedTriggered);
         }
 
-        // Інфо про станцію
         document.getElementById('system-specs-badge').textContent =
           `${res.sys.nominalWatts} Вт · пік ${res.sys.surgeWatts} Вт · ${res.sys.chemistry}`;
 
-        // Бейджі колонок
         document.getElementById('critical-watts-badge').textContent = `${res.criticalWatts} Вт`;
         document.getElementById('comfort-watts-badge').textContent = `${res.comfortWatts} Вт`;
         document.getElementById('comfort-cutoff-tag').textContent = `≤ ${state.cutoffPercent}%`;
@@ -1025,7 +978,6 @@
         const comfortLed = document.getElementById('comfort-zone-led');
         comfortLed.className = 'led-dot ' + (!state.masterOn ? '' : res.comfortShedTriggered ? 'is-shed' : 'is-on');
 
-        // Телеметрія BMS
         const nominalPct = Math.round((res.continuousWatts / res.sys.nominalWatts) * 100);
         const teleNominal = document.getElementById('tele-nominal');
         teleNominal.textContent = `${res.continuousWatts} Вт`;
@@ -1042,7 +994,6 @@
         teleCharge.classList.toggle('text-[#FF3B5C]', res.chargeHours > res.gridOnWindow && res.continuousWatts > 0);
         document.getElementById('tele-charge-sub').textContent = `вікно ${res.gridOnWindow} год`;
 
-        // Блок аварійних попереджень (Червоний LED)
         const alertLed = document.getElementById('alert-led');
         const alertMsg = document.getElementById('alert-message');
 
@@ -1064,14 +1015,13 @@
           alertMsg.className = 'sf-compact text-xs font-semibold text-[var(--volt-text)] truncate';
         }
 
-        // Оновлення показників графіка
         document.getElementById('soc-min-val').textContent = `${res.minSoc}%`;
         document.getElementById('soc-end-val').textContent = `${res.endSoc}%`;
         socChart.data.datasets[0].data = res.hourlySoc;
         socChart.update('none');
       }
 
-      // 8. Події керування картками (делегування подій)
+      // 8. Події керування картками
       function handleZoneClick(e) {
         const toggleBtn = e.target.closest('[data-toggle-id]');
         if (!toggleBtn) return;
@@ -1080,6 +1030,7 @@
         if (!app) return;
 
         app.enabled = !app.enabled;
+        saveSimulatorState();
         updateUI(true);
       }
 
@@ -1097,6 +1048,7 @@
         const lbl = document.querySelector(`[data-hours-label="${id}"]`);
         if (lbl) lbl.textContent = `${app.hours} год`;
 
+        saveSimulatorState();
         updateUI(false);
       }
 
@@ -1126,6 +1078,7 @@
           }
         });
         state.appliances = ordered;
+        saveSimulatorState();
         updateUI(true);
       }
 
@@ -1146,7 +1099,7 @@
       // 10. Верхня панель: вибір системи, Power, графік блекаутів, гойдалка відсікання
       systemSelect.addEventListener('change', (e) => {
         state.systemId = e.target.value;
-        localStorage.setItem('voltgrid-selected-system', state.systemId);
+        saveSimulatorState();
         updateUI(false);
       });
 
@@ -1161,50 +1114,37 @@
         updateUI(true);
       });
 
-      const scheduleThumb = document.getElementById('schedule-thumb');
-      const scheduleBtns = document.querySelectorAll('.schedule-btn');
-      const scheduleRatioLabel = document.getElementById('schedule-ratio-label');
-      const scheduleTextMap = {
-        '4/2': '4 год OFF / 2 год ON',
-        '6/3': '6 год OFF / 3 год ON',
-        '12h': '12 год OFF / 12 год ON'
-      };
-
       scheduleBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
           state.schedule = btn.dataset.schedule;
-          const idx = Number(btn.dataset.idx);
-          scheduleThumb.style.transform = `translateX(${idx * 100}%)`;
-          scheduleRatioLabel.textContent = scheduleTextMap[state.schedule];
-
-          scheduleBtns.forEach((b, i) => {
-            const active = i === idx;
-            b.setAttribute('aria-pressed', String(active));
-            b.classList.toggle('text-[var(--volt-text)]', active);
-            b.classList.toggle('font-bold', active);
-            b.classList.toggle('text-[var(--text-muted)]', !active);
-          });
-
+          syncScheduleUI();
+          saveSimulatorState();
           updateUI(false);
         });
       });
 
-      // Гойдалка [ − / + ] порогу відсікання (крок 5%: 15% .. 40%)
-      const cutoffDisplay = document.getElementById('cutoff-display');
       document.getElementById('cutoff-minus').addEventListener('click', () => {
         state.cutoffPercent = Math.max(15, state.cutoffPercent - 5);
         cutoffDisplay.textContent = `${state.cutoffPercent}%`;
-        updateUI(true);
-      });
-      document.getElementById('cutoff-plus').addEventListener('click', () => {
-        state.cutoffPercent = Math.min(40, state.cutoffPercent + 5);
-        cutoffDisplay.textContent = `${state.cutoffPercent}%`;
+        saveSimulatorState();
         updateUI(true);
       });
 
-      // Кнопка скидання пресету
+      document.getElementById('cutoff-plus').addEventListener('click', () => {
+        state.cutoffPercent = Math.min(40, state.cutoffPercent + 5);
+        cutoffDisplay.textContent = `${state.cutoffPercent}%`;
+        saveSimulatorState();
+        updateUI(true);
+      });
+
+      // Кнопка скидання до стандартних параметрів
       document.getElementById('reset-preset-btn').addEventListener('click', () => {
         localStorage.removeItem('voltgrid-active-preset');
+        localStorage.removeItem('voltgrid-selected-system');
+        state.systemId = catalogData.powerSystems[0].id;
+        systemSelect.value = state.systemId;
+        state.schedule = '4/2';
+        syncScheduleUI();
         state.appliances = catalogData.appliances.map((item) => ({
           ...item,
           group: item.defaultGroup,

@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VoltGrid — Енергоаудит</title>
+  <meta name="description" content="Заявка на індивідуальний інженерний розрахунок автономного живлення та відповіді на технічні питання.">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VoltGrid">
+  <meta property="og:title" content="VoltGrid — Енергоаудит">
+  <meta property="og:description" content="Індивідуальний розрахунок автономного живлення та інженерна довідка.">
+  <meta property="og:url" content="https://voltgrid.vercel.app/audit.html">
+  <meta property="og:image" content="https://voltgrid.vercel.app/assets/og-banner.png">
+
+  <!-- Favicon (#63EE00) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E1E35'/%3E%3Cpath d='M18 5L9 18h7l-2 9 9-13h-7l2-9z' fill='%2363EE00'/%3E%3C/svg%3E">
+
+  <!-- Anti-FOUC -->
+  <script>
+    (function () {
+      const saved = localStorage.getItem('voltgrid-theme');
+      if (saved === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            volt: '#63EE00',
+            night: '#1E1E35',
+          },
+          fontFamily: {
+            pro: ['"SF Pro Display"', '"SF Pro Text"', '"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            compact: ['"SF Compact Text"', '"SF Compact Display"', '"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       1. ТИПОГРАФІКА SAN FRANCISCO (SF Pro + SF Compact)
+       ========================================================================== */
+    :root {
+      --font-sf-pro: "SF Pro Display", "SF Pro Text", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-sf-compact: "SF Compact Text", "SF Compact Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+      /* Light Mode */
+      --bg-canvas: #E4E5E9;
+      --bg-surface: #ECEEF2;
+      --bg-surface-hi: #F6F7FA;
+      --bg-recessed: #DCDFE6;
+      --border-subtle: rgba(255, 255, 255, 0.85);
+      --border-edge: rgba(30, 30, 53, 0.09);
+      --shadow-dark: #C2C5D0;
+      --shadow-light: #FFFFFF;
+      --text-main: #18182B;
+      --text-muted: #5E6078;
+
+      --volt: #63EE00;
+      --volt-text: #3B8F00;
+      --volt-glow: rgba(99, 238, 0, 0.55);
+      --danger: #FF3B5C;
+    }
+
+    html.dark {
+      /* Dark Mode (#1E1E35) */
+      --bg-canvas: #1E1E35;
+      --bg-surface: #252542;
+      --bg-surface-hi: #2D2D4E;
+      --bg-recessed: #161629;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-edge: rgba(10, 10, 22, 0.55);
+      --shadow-dark: #131324;
+      --shadow-light: #2B2B4B;
+      --text-main: #F4F5F9;
+      --text-muted: #9496B5;
+
+      --volt: #63EE00;
+      --volt-text: #63EE00;
+      --volt-glow: rgba(99, 238, 0, 0.65);
+    }
+
+    body {
+      font-family: var(--font-sf-pro);
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    h1, h2, h3, .sf-pro {
+      font-family: var(--font-sf-pro);
+      letter-spacing: -0.024em;
+    }
+
+    .sf-compact {
+      font-family: var(--font-sf-compact);
+      letter-spacing: -0.01em;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 640px) {
+      body, p, button, a, span, input, select, textarea {
+        font-family: var(--font-sf-compact);
+        letter-spacing: -0.012em;
+      }
+      h1, h2, h3, .sf-pro {
+        font-family: var(--font-sf-pro);
+      }
+    }
+
+    /* ==========================================================================
+       2. ТАКТИЛЬНІ ПОВЕРХНІ (РЕФЕРЕНСИ #2 ТА #4)
+       ========================================================================== */
+    .tactile-card {
+      background: linear-gradient(145deg, var(--bg-surface-hi), var(--bg-surface));
+      border: 1px solid var(--border-subtle);
+      box-shadow:
+        9px 9px 20px var(--shadow-dark),
+        -7px -7px 16px var(--shadow-light);
+    }
+
+    /* Втоплені інпути з м'яким пазом (Референс #2) */
+    .tactile-recessed {
+      background: var(--bg-recessed);
+      border: 1px solid var(--border-edge);
+      box-shadow:
+        inset 4px 4px 8px var(--shadow-dark),
+        inset -3px -3px 7px var(--shadow-light);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .tactile-recessed:focus-within {
+      border-color: rgba(99, 238, 0, 0.6);
+      box-shadow:
+        inset 3px 3px 6px var(--shadow-dark),
+        inset -2px -2px 5px var(--shadow-light),
+        0 0 0 2px var(--bg-canvas),
+        0 0 0 4px rgba(99, 238, 0, 0.35);
+    }
+
+    .tactile-recessed.is-invalid {
+      border-color: var(--danger);
+      box-shadow:
+        inset 3px 3px 6px var(--shadow-dark),
+        inset -2px -2px 5px var(--shadow-light),
+        0 0 0 2px var(--bg-canvas),
+        0 0 0 4px rgba(255, 59, 92, 0.25);
+    }
+
+    /* Кнопки */
+    .tactile-btn {
+      background: linear-gradient(180deg, var(--bg-surface-hi) 0%, var(--bg-surface) 100%);
+      border: 1px solid var(--border-subtle);
+      box-shadow:
+        4px 4px 10px var(--shadow-dark),
+        -3px -3px 8px var(--shadow-light);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .tactile-btn:hover {
+      border-color: rgba(99, 238, 0, 0.5);
+    }
+
+    .tactile-btn:active {
+      background: var(--bg-recessed);
+      box-shadow:
+        inset 3px 3px 6px var(--shadow-dark),
+        inset -2px -2px 5px var(--shadow-light);
+      transform: translateY(0.5px);
+    }
+
+    .tactile-btn-volt {
+      background: #63EE00;
+      color: #161629;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow:
+        0 5px 15px rgba(99, 238, 0, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+    }
+
+    .tactile-btn-volt:hover {
+      filter: brightness(1.05);
+      box-shadow:
+        0 7px 20px rgba(99, 238, 0, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    }
+
+    .tactile-btn-volt:active {
+      transform: translateY(1px);
+      box-shadow: inset 2px 3px 6px rgba(22, 22, 41, 0.35);
+    }
+
+    .led-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background: #6E718F;
+      box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+    }
+
+    .led-dot.is-on {
+      background: #63EE00;
+      box-shadow:
+        0 0 9px var(--volt-glow),
+        0 0 2px #FFFFFF;
+    }
+
+    .led-dot.is-danger {
+      background: var(--danger);
+      box-shadow: 0 0 9px rgba(255, 59, 92, 0.65);
+    }
+
+    /* Анімація появи Toast-сповіщення (Референс #4) */
+    .toast-enter {
+      animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateY(1.5rem);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#63EE00] focus:text-[#161629] focus:text-sm font-semibold">
+    До контенту
+  </a>
+
+  <!-- =========================================================================
+       ХЕДЕР
+       ========================================================================= -->
+  <header class="sticky top-0 z-40 border-b border-black/5 dark:border-white/5 backdrop-blur-md bg-[#E4E5E9]/85 dark:bg-[#1E1E35]/85">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <a href="index.html" class="flex items-center gap-2.5 shrink-0">
+        <span class="tactile-btn w-9 h-9 rounded-xl flex items-center justify-center text-[var(--volt-text)]">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>
+          </svg>
+        </span>
+        <span class="sf-pro font-semibold text-lg sm:text-xl tracking-tight">
+          Volt<span class="text-[var(--volt-text)]">Grid</span>
+        </span>
+      </a>
+
+      <nav aria-label="Головна навігація" class="hidden md:flex items-center gap-2">
+        <a href="index.html" class="px-4 py-1.5 rounded-full text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-main)] transition">
+          Огляд
+        </a>
+        <a href="simulator.html" class="px-4 py-1.5 rounded-full text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-main)] transition">
+          Симулятор
+        </a>
+        <a href="catalog.html" class="px-4 py-1.5 rounded-full text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-main)] transition">
+          Каталог
+        </a>
+        <a href="audit.html" aria-current="page" class="tactile-recessed px-4 py-1.5 rounded-full text-sm font-semibold text-[var(--volt-text)]">
+          Аудит
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <span class="hidden sm:inline-flex items-center gap-2 tactile-recessed rounded-full px-3.5 py-1.5 sf-compact text-xs font-semibold text-[var(--text-muted)]">
+          <span class="led-dot is-on"></span>
+          <span>Інженерний аудит</span>
+        </span>
+
+        <button
+          id="theme-toggle"
+          type="button"
+          aria-pressed="true"
+          aria-label="Перемкнути тему"
+          class="tactile-btn w-10 h-10 rounded-full flex items-center justify-center"
+        >
+          <svg class="w-4 h-4 hidden dark:block text-[#63EE00]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+          </svg>
+          <svg class="w-4 h-4 block dark:hidden text-[#18182B]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+          </svg>
+        </button>
+
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+          aria-label="Меню"
+          class="md:hidden tactile-btn w-10 h-10 rounded-full flex items-center justify-center"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <nav id="mobile-menu" aria-label="Мобільна навігація" class="hidden md:hidden border-t border-black/5 dark:border-white/5 px-4 py-3 space-y-1.5">
+      <a href="index.html" class="block rounded-xl px-4 py-2.5 text-sm font-medium text-[var(--text-muted)]">Огляд</a>
+      <a href="simulator.html" class="block rounded-xl px-4 py-2.5 text-sm font-medium text-[var(--text-muted)]">Симулятор</a>
+      <a href="catalog.html" class="block rounded-xl px-4 py-2.5 text-sm font-medium text-[var(--text-muted)]">Каталог</a>
+      <a href="audit.html" aria-current="page" class="block tactile-recessed rounded-xl px-4 py-2.5 text-sm font-semibold text-[var(--volt-text)]">Аудит</a>
+    </nav>
+  </header>
+
+  <!-- =========================================================================
+       ОСНОВНИЙ КОНТЕНТ
+       ========================================================================= -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- ЛІВА КОЛОНКА (7 колонок): М'ЯКА ТАКТИЛЬНА ФОРМА ЗАЯВКИ (РЕФЕРЕНС #2) -->
+      <section aria-label="Форма замовлення розрахунку" class="lg:col-span-7 space-y-5">
+        <div class="tactile-card rounded-[32px] p-6 sm:p-8 space-y-6">
+
+          <div class="space-y-1.5">
+            <span class="sf-compact text-[10px] font-semibold uppercase tracking-wider text-[var(--volt-text)]">
+              Engineering Calculation Request
+            </span>
+            <h1 class="sf-pro text-2xl sm:text-3xl font-semibold tracking-tight">
+              Заявка на енергоаудит
+            </h1>
+            <p class="text-sm text-[var(--text-muted)]">
+              Індивідуальний розрахунок ємності, пускових струмів та конфігурації обладнання.
+            </p>
+          </div>
+
+          <!-- Форма з клієнтською RegEx валідацією -->
+          <form id="audit-form" novalidate class="space-y-4">
+
+            <!-- Поле: Ім’я -->
+            <div class="space-y-1">
+              <label for="input-name" class="sf-compact text-xs font-semibold text-[var(--text-muted)]">
+                Ім’я та прізвище
+              </label>
+              <div class="tactile-recessed rounded-2xl px-4 py-3 flex items-center gap-2">
+                <input
+                  id="input-name"
+                  type="text"
+                  required
+                  placeholder="Олександр Коваль"
+                  class="bg-transparent w-full text-sm text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none"
+                >
+              </div>
+              <div id="error-name" aria-live="polite" class="text-xs text-[#FF3B5C] font-medium hidden"></div>
+            </div>
+
+            <!-- Поле: Телефон (з автоматичною маскою +38 (0XX) XXX-XX-XX) -->
+            <div class="space-y-1">
+              <label for="input-phone" class="sf-compact text-xs font-semibold text-[var(--text-muted)]">
+                Номер телефону
+              </label>
+              <div class="tactile-recessed rounded-2xl px-4 py-3 flex items-center gap-2">
+                <span class="text-sm font-medium text-[var(--text-muted)] shrink-0">+38</span>
+                <input
+                  id="input-phone"
+                  type="tel"
+                  required
+                  placeholder="(067) 123-45-67"
+                  class="bg-transparent w-full text-sm text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none tabular-nums"
+                >
+              </div>
+              <div id="error-phone" aria-live="polite" class="text-xs text-[#FF3B5C] font-medium hidden"></div>
+            </div>
+
+            <!-- Поле: Email -->
+            <div class="space-y-1">
+              <label for="input-email" class="sf-compact text-xs font-semibold text-[var(--text-muted)]">
+                Електронна пошта
+              </label>
+              <div class="tactile-recessed rounded-2xl px-4 py-3 flex items-center gap-2">
+                <input
+                  id="input-email"
+                  type="email"
+                  required
+                  placeholder="alex@domain.com"
+                  class="bg-transparent w-full text-sm text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none"
+                >
+              </div>
+              <div id="error-email" aria-live="polite" class="text-xs text-[#FF3B5C] font-medium hidden"></div>
+            </div>
+
+            <!-- Група: Тип об'єкта та Площа -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1">
+                <label for="input-type" class="sf-compact text-xs font-semibold text-[var(--text-muted)]">
+                  Тип об’єкта
+                </label>
+                <div class="tactile-recessed rounded-2xl px-3.5 py-3 flex items-center">
+                  <select
+                    id="input-type"
+                    class="bg-transparent w-full text-sm text-[var(--text-main)] focus:outline-none cursor-pointer"
+                  >
+                    <option value="apartment">Квартира</option>
+                    <option value="house">Приватний будинок</option>
+                    <option value="office">Офіс / Коворкінг</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <label for="input-area" class="sf-compact text-xs font-semibold text-[var(--text-muted)]">
+                  Площа (м²)
+                </label>
+                <div class="tactile-recessed rounded-2xl px-4 py-3 flex items-center gap-2">
+                  <input
+                    id="input-area"
+                    type="number"
+                    min="10"
+                    max="1000"
+                    required
+                    placeholder="65"
+                    class="bg-transparent w-full text-sm text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none tabular-nums"
+                  >
+                </div>
+                <div id="error-area" aria-live="polite" class="text-xs text-[#FF3B5C] font-medium hidden"></div>
+              </div>
+            </div>
+
+            <!-- Коментар: Специфічні прилади -->
+            <div class="space-y-1">
+              <label for="input-comment" class="sf-compact text-xs font-semibold text-[var(--text-muted)]">
+                Специфічні прилади (насос, котел, медичне обладнання)
+              </label>
+              <div class="tactile-recessed rounded-2xl px-4 py-3">
+                <textarea
+                  id="input-comment"
+                  rows="3"
+                  placeholder="Наприклад: циркуляційний насос 150 Вт, морозильна камера..."
+                  class="bg-transparent w-full text-sm text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none resize-none"
+                ></textarea>
+              </div>
+            </div>
+
+            <!-- Кнопка надсилання -->
+            <button
+              type="submit"
+              class="tactile-btn-volt w-full rounded-2xl py-3.5 px-6 font-semibold text-sm flex items-center justify-center gap-2 mt-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <span>Надіслати заявку</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- ТАКТИЛЬНЕ TOAST-СПОВІЩЕННЯ ПРО УСПІХ (РЕФЕРЕНС #4) -->
+        <div
+          id="success-toast"
+          role="alert"
+          class="hidden toast-enter tactile-card rounded-2xl p-4 flex items-center justify-between gap-4 border-l-4 border-l-[#63EE00]"
+        >
+          <div class="space-y-1">
+            <div class="sf-pro text-sm font-bold text-[var(--text-main)] flex items-center gap-2">
+              <span class="led-dot is-on"></span>
+              Заявку прийнято
+            </div>
+            <p class="sf-compact text-xs text-[var(--text-muted)]">
+              Інженер зв'яжеться для уточнення пускових струмів.
+            </p>
+          </div>
+          <div class="tactile-recessed w-8 h-8 rounded-full flex items-center justify-center text-[var(--volt-text)] shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- ПРАВА КОЛОНКА (5 колонок): ДОДАТКОВІ ІНЖЕНЕРНІ FAQ (РЕФЕРЕНС #4) -->
+      <section aria-labelledby="faq-heading" class="lg:col-span-5 space-y-4">
+        <div class="tactile-card rounded-[28px] p-5 sm:p-6 space-y-5">
+          <div class="space-y-1">
+            <span class="sf-compact text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              FAQ · Довідник інженера
+            </span>
+            <h2 id="faq-heading" class="sf-pro text-xl font-semibold tracking-tight">
+              База знань VoltGrid
+            </h2>
+          </div>
+
+          <!-- Акордеон-панелі -->
+          <div class="space-y-3" id="faq-accordion">
+
+            <!-- Питання 1 -->
+            <div class="tactile-recessed rounded-2xl p-3.5 space-y-2">
+              <button
+                type="button"
+                aria-expanded="false"
+                class="faq-trigger w-full flex items-center justify-between gap-3 text-left focus:outline-none"
+              >
+                <span class="sf-pro text-sm font-semibold text-[var(--text-main)]">
+                  Як рахується пусковий струм?
+                </span>
+                <span class="faq-icon text-[var(--text-muted)] text-xs font-bold transition-transform duration-200">
+                  +
+                </span>
+              </button>
+              <div class="faq-content hidden border-t border-black/5 dark:border-white/5 pt-2.5">
+                <p class="text-xs text-[var(--text-muted)] leading-relaxed">
+                  Індуктивні споживачі (компресор холодильника, насос котла) при старті потребують у 3–5 разів більше номіналу протягом 0.5–1.5 сек. VoltGrid оцінює пік за найвищим пуском плюс робочий номінал решти.
+                </p>
+              </div>
+            </div>
+
+            <!-- Питання 2 -->
+            <div class="tactile-recessed rounded-2xl p-3.5 space-y-2">
+              <button
+                type="button"
+                aria-expanded="false"
+                class="faq-trigger w-full flex items-center justify-between gap-3 text-left focus:outline-none"
+              >
+                <span class="sf-pro text-sm font-semibold text-[var(--text-main)]">
+                  Чому LiFePO4 кращий за Li-ion?
+                </span>
+                <span class="faq-icon text-[var(--text-muted)] text-xs font-bold transition-transform duration-200">
+                  +
+                </span>
+              </button>
+              <div class="faq-content hidden border-t border-black/5 dark:border-white/5 pt-2.5">
+                <p class="text-xs text-[var(--text-muted)] leading-relaxed">
+                  LiFePO4 витримує 3000+ циклів розряду до 90% (проти 500–800 у NMC/Li-ion), є пожежобезпечним, не нагрівається при високих навантаженнях та стабільно тримає напругу.
+                </p>
+              </div>
+            </div>
+
+            <!-- Питання 3 -->
+            <div class="tactile-recessed rounded-2xl p-3.5 space-y-2">
+              <button
+                type="button"
+                aria-expanded="false"
+                class="faq-trigger w-full flex items-center justify-between gap-3 text-left focus:outline-none"
+              >
+                <span class="sf-pro text-sm font-semibold text-[var(--text-main)]">
+                  Скільки енергії втрачає інвертор?
+                </span>
+                <span class="faq-icon text-[var(--text-muted)] text-xs font-bold transition-transform duration-200">
+                  +
+                </span>
+              </button>
+              <div class="faq-content hidden border-t border-black/5 dark:border-white/5 pt-2.5">
+                <p class="text-xs text-[var(--text-muted)] leading-relaxed">
+                  Перетворення 12/24/48V постійного струму в 220V змінного має ККД 88–92%. Близько 10% енергії втрачається у вигляді тепла, що враховується в розрахунках корисної ємності.
+                </p>
+              </div>
+            </div>
+
+            <!-- Питання 4 -->
+            <div class="tactile-recessed rounded-2xl p-3.5 space-y-2">
+              <button
+                type="button"
+                aria-expanded="false"
+                class="faq-trigger w-full flex items-center justify-between gap-3 text-left focus:outline-none"
+              >
+                <span class="sf-pro text-sm font-semibold text-[var(--text-main)]">
+                  Що таке Load Shedding?
+                </span>
+                <span class="faq-icon text-[var(--text-muted)] text-xs font-bold transition-transform duration-200">
+                  +
+                </span>
+              </button>
+              <div class="faq-content hidden border-t border-black/5 dark:border-white/5 pt-2.5">
+                <p class="text-xs text-[var(--text-muted)] leading-relaxed">
+                  Розумне розвантаження: при падінні SoC до ≤ 25% система автоматично вимикає необов'язкові навантаження (бойлер, ПК), резервуючи залишок енергії для критичних вузлів (котел, роутер).
+                </p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- =========================================================================
+       ФУТЕР
+       ========================================================================= -->
+  <footer class="border-t border-black/5 dark:border-white/5 py-6 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-[var(--text-muted)]">
+      <div class="flex items-center gap-2">
+        <span class="led-dot is-on"></span>
+        <span>VoltGrid · 2026</span>
+      </div>
+      <nav aria-label="Навігація у футері" class="flex gap-6">
+        <a href="index.html" class="hover:text-[var(--volt-text)] transition">Огляд</a>
+        <a href="simulator.html" class="hover:text-[var(--volt-text)] transition">Симулятор</a>
+        <a href="catalog.html" class="hover:text-[var(--volt-text)] transition">Каталог</a>
+        <a href="audit.html" class="hover:text-[var(--volt-text)] transition">Аудит</a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- =========================================================================
+       ЛОГІКА ВАЛІДАЦІЇ ТА АКОРДЕОНІВ
+       ========================================================================= -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. Валідація форми за допомогою Regular Expressions (RegEx)
+      const form = document.getElementById('audit-form');
+      const toast = document.getElementById('success-toast');
+
+      const fields = {
+        name: {
+          input: document.getElementById('input-name'),
+          error: document.getElementById('error-name'),
+          // Тільки літери української/латиниці, пробіли, дефіси. Мінімум 2 символи.
+          regex: /^[a-zA-Zа-яА-ЯёЁіІїЇєЄґҐ'\s-]{2,50}$/,
+          message: 'Вкажіть коректне ім’я (тільки літери, мін. 2 символи)'
+        },
+        phone: {
+          input: document.getElementById('input-phone'),
+          error: document.getElementById('error-phone'),
+          // Український мобільний формат після +38: (0XX) XXX-XX-XX
+          regex: /^\(0\d{2}\)\s\d{3}-\d{2}-\d{2}$/,
+          message: 'Вкажіть номер у форматі (0XX) XXX-XX-XX'
+        },
+        email: {
+          input: document.getElementById('input-email'),
+          error: document.getElementById('error-email'),
+          // Стандартний email regex
+          regex: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
+          message: 'Вкажіть коректний email (наприклад: name@domain.com)'
+        },
+        area: {
+          input: document.getElementById('input-area'),
+          error: document.getElementById('error-area'),
+          // Число від 10 до 1000 м²
+          validate: (val) => {
+            const num = parseInt(val, 10);
+            return !isNaN(num) && num >= 10 && num <= 1000;
+          },
+          message: 'Площа має бути від 10 до 1000 м²'
+        }
+      };
+
+      // Маска для вводу телефону (0XX) XXX-XX-XX
+      fields.phone.input.addEventListener('input', (e) => {
+        let x = e.target.value.replace(/\D/g, '').match(/(\d{0,3})(\d{0,3})(\d{0,2})(\d{0,2})/);
+        if (!x) return;
+        let formatted = '';
+        if (x[1]) formatted += `(${x[1]}`;
+        if (x[1].length === 3) formatted += ') ';
+        if (x[2]) formatted += `${x[2]}`;
+        if (x[2].length === 3) formatted += '-';
+        if (x[3]) formatted += `${x[3]}`;
+        if (x[3].length === 2) formatted += '-';
+        if (x[4]) formatted += `${x[4]}`;
+        e.target.value = formatted.substring(0, 15);
+      });
+
+      // Перевірка конкретного поля
+      function validateField(key) {
+        const field = fields[key];
+        const val = field.input.value.trim();
+        let isValid = false;
+
+        if (field.regex) {
+          isValid = field.regex.test(val);
+        } else if (field.validate) {
+          isValid = field.validate(val);
+        }
+
+        const container = field.input.closest('.tactile-recessed');
+        if (!isValid) {
+          container.classList.add('is-invalid');
+          field.error.textContent = field.message;
+          field.error.classList.remove('hidden');
+        } else {
+          container.classList.remove('is-invalid');
+          field.error.classList.add('hidden');
+        }
+
+        return isValid;
+      }
+
+      // Жива валідація при виході з поля (blur)
+      Object.keys(fields).forEach((key) => {
+        fields[key].input.addEventListener('blur', () => validateField(key));
+        fields[key].input.addEventListener('input', () => {
+          // Якщо вже була помилка, приховуємо при наборі
+          const container = fields[key].input.closest('.tactile-recessed');
+          container.classList.remove('is-invalid');
+          fields[key].error.classList.add('hidden');
+        });
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        let allValid = true;
+        Object.keys(fields).forEach((key) => {
+          if (!validateField(key)) {
+            allValid = false;
+          }
+        });
+
+        if (allValid) {
+          // Показ Toast-повідомлення про успіх
+          toast.classList.remove('hidden');
+          form.reset();
+
+          // Плавне приховування через 4 секунди
+          setTimeout(() => {
+            toast.classList.add('hidden');
+          }, 4000);
+        }
+      });
+
+      // 2. Акордеон FAQ
+      const faqTriggers = document.querySelectorAll('.faq-trigger');
+      faqTriggers.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const content = btn.nextElementSibling;
+          const icon = btn.querySelector('.faq-icon');
+          const isExpanded = btn.getAttribute('aria-expanded') === 'true';
+
+          btn.setAttribute('aria-expanded', String(!isExpanded));
+          content.classList.toggle('hidden', isExpanded);
+          icon.textContent = isExpanded ? '+' : '−';
+          icon.style.transform = isExpanded ? 'rotate(0)' : 'rotate(180deg)';
+        });
+      });
+
+      // 3. Перемикач теми
+      const themeBtn = document.getElementById('theme-toggle');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const nextDark = !document.documentElement.classList.contains('dark');
+          document.documentElement.classList.toggle('dark', nextDark);
+          localStorage.setItem('voltgrid-theme', nextDark ? 'dark' : 'light');
+          themeBtn.setAttribute('aria-pressed', String(nextDark));
+        });
+      }
+
+      // 4. Мобільне меню
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      if (mobileMenuBtn && mobileMenu) {
+        mobileMenuBtn.addEventListener('click', () => {
+          const expanded = mobileMenuBtn.getAttribute('aria-expanded') === 'true';
+          mobileMenuBtn.setAttribute('aria-expanded', String(!expanded));
+          mobileMenu.classList.toggle('hidden');
+        });
+      }
+    });
+  </script>
+</body>
+</html>

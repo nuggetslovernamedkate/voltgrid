@@ -1,0 +1,132 @@
+{
+  "powerSystems": [
+    {
+      "id": "ecoflow-delta-2",
+      "name": "Portable Station 1024 Вт·год",
+      "type": "station",
+      "chemistry": "LiFePO4",
+      "capacityWh": 1024,
+      "nominalWatts": 1800,
+      "surgeWatts": 2700,
+      "maxChargeWatts": 1200,
+      "efficiency": 0.9,
+      "dod": 0.9,
+      "priceUah": 38900,
+      "image": "assets/img/station-1kwh.webp"
+    },
+    {
+      "id": "station-2kwh-pro",
+      "name": "Portable Station 2048 Вт·год",
+      "type": "station",
+      "chemistry": "LiFePO4",
+      "capacityWh": 2048,
+      "nominalWatts": 2400,
+      "surgeWatts": 4800,
+      "maxChargeWatts": 1800,
+      "efficiency": 0.91,
+      "dod": 0.9,
+      "priceUah": 64500,
+      "image": "assets/img/station-2kwh.webp"
+    },
+    {
+      "id": "hybrid-5kw-lifepo4",
+      "name": "Інвертор 5 кВт + АКБ 5.12 кВт·год",
+      "type": "hybrid",
+      "chemistry": "LiFePO4",
+      "capacityWh": 5120,
+      "nominalWatts": 5000,
+      "surgeWatts": 10000,
+      "maxChargeWatts": 3000,
+      "efficiency": 0.92,
+      "dod": 0.9,
+      "priceUah": 89500,
+      "image": "assets/img/hybrid-system.webp"
+    },
+    {
+      "id": "compact-nmc-768",
+      "name": "Compact Station 768 Вт·год (NMC)",
+      "type": "station",
+      "chemistry": "Li-ion NMC",
+      "capacityWh": 768,
+      "nominalWatts": 800,
+      "surgeWatts": 1400,
+      "maxChargeWatts": 600,
+      "efficiency": 0.88,
+      "dod": 0.8,
+      "priceUah": 24900,
+      "image": "assets/img/station-compact.webp"
+    }
+  ],
+  "appliances": [
+    {
+      "id": "gas-boiler",
+      "name": "Газовий котел",
+      "nominalWatts": 130,
+      "surgeWatts": 350,
+      "dutyCycle": 0.65,
+      "defaultGroup": "critical",
+      "defaultHours": 10,
+      "enabled": true
+    },
+    {
+      "id": "fridge-inverter",
+      "name": "Холодильник",
+      "nominalWatts": 140,
+      "surgeWatts": 1550,
+      "dutyCycle": 0.4,
+      "defaultGroup": "critical",
+      "defaultHours": 24,
+      "enabled": true
+    },
+    {
+      "id": "starlink-router",
+      "name": "Starlink + Роутер",
+      "nominalWatts": 65,
+      "surgeWatts": 90,
+      "dutyCycle": 1.0,
+      "defaultGroup": "critical",
+      "defaultHours": 16,
+      "enabled": true
+    },
+    {
+      "id": "workstation-laptop",
+      "name": "ПК + Монітор",
+      "nominalWatts": 160,
+      "surgeWatts": 220,
+      "dutyCycle": 0.85,
+      "defaultGroup": "comfort",
+      "defaultHours": 8,
+      "enabled": true
+    },
+    {
+      "id": "led-lighting",
+      "name": "Освітлення LED",
+      "nominalWatts": 45,
+      "surgeWatts": 50,
+      "dutyCycle": 0.7,
+      "defaultGroup": "comfort",
+      "defaultHours": 6,
+      "enabled": true
+    },
+    {
+      "id": "water-boiler",
+      "name": "Бойлер 50 л",
+      "nominalWatts": 1500,
+      "surgeWatts": 1550,
+      "dutyCycle": 0.5,
+      "defaultGroup": "comfort",
+      "defaultHours": 2,
+      "enabled": false
+    },
+    {
+      "id": "oled-tv",
+      "name": "Телевізор 55\"",
+      "nominalWatts": 110,
+      "surgeWatts": 140,
+      "dutyCycle": 0.9,
+      "defaultGroup": "comfort",
+      "defaultHours": 4,
+      "enabled": false
+    }
+  ]
+}

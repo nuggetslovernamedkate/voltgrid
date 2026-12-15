@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VoltGrid — Симулятор автономного живлення</title>
+  <meta name="description" content="Інженерний симулятор автономного живлення: пускові струми, ККД інвертора та реальний резерв LiFePO4.">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VoltGrid">
+  <meta property="og:title" content="VoltGrid — Симулятор енергонезалежності">
+  <meta property="og:description" content="Візуальний розрахунок автономності квартири та офісу без припущень.">
+  <meta property="og:url" content="https://voltgrid.vercel.app/">
+  <meta property="og:image" content="https://voltgrid.vercel.app/assets/og-banner.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Favicon SVG (#B1FF0A) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E1E35'/%3E%3Cpath d='M18 5L9 18h7l-2 9 9-13h-7l2-9z' fill='%23B1FF0A'/%3E%3C/svg%3E">
+
+  <!-- Anti-FOUC: миттєве застосування теми (#1E1E35 за замовчуванням) -->
+  <script>
+    (function () {
+      const saved = localStorage.getItem('voltgrid-theme');
+      if (saved === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+
+  <!-- Google Fonts (Inter як підстраховка San Francisco для Windows) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            volt: '#B1FF0A',
+            night: '#1E1E35',
+          },
+          fontFamily: {
+            pro: ['"SF Pro Display"', '"SF Pro Text"', '"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            compact: ['"SF Compact Text"', '"SF Compact Display"', '"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       1. ТИПОГРАФІКА SAN FRANCISCO (SF Pro + SF Compact)
+       ========================================================================== */
+    :root {
+      --font-sf-pro: "SF Pro Display", "SF Pro Text", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-sf-compact: "SF Compact Text", "SF Compact Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+      /* Light Mode: матовий анодований алюміній */
+      --bg-canvas: #E4E5E9;
+      --bg-surface: #ECEEF2;
+      --bg-surface-hi: #F6F7FA;
+      --bg-recessed: #DCDFE6;
+      --border-subtle: rgba(255, 255, 255, 0.85);
+      --border-edge: rgba(30, 30, 53, 0.09);
+      --shadow-dark: #C2C5D0;
+      --shadow-light: #FFFFFF;
+      --text-main: #18182B;
+      --text-muted: #5E6078;
+
+      --volt: #63EE00;
+      --volt-text: #4D7C0F;
+      --volt-glow: rgba(177, 255, 10, 0.55);
+    }
+
+    html.dark {
+      /* Dark Mode: #1E1E35 */
+      --bg-canvas: #1E1E35;
+      --bg-surface: #252542;
+      --bg-surface-hi: #2D2D4E;
+      --bg-recessed: #161629;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-edge: rgba(10, 10, 22, 0.55);
+      --shadow-dark: #131324;
+      --shadow-light: #2B2B4B;
+      --text-main: #F4F5F9;
+      --text-muted: #9496B5;
+
+      --volt: #63EE00;
+      --volt-text: #63EE00;
+      --volt-glow: rgba(177, 255, 10, 0.65);
+    }
+
+    body {
+      font-family: var(--font-sf-pro);
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    h1, h2, h3, .sf-pro {
+      font-family: var(--font-sf-pro);
+      letter-spacing: -0.025em;
+    }
+
+    .sf-compact {
+      font-family: var(--font-sf-compact);
+      letter-spacing: -0.01em;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Автоматичний перехід на SF Compact на малих екранах (<= 640px) */
+    @media (max-width: 640px) {
+      body, p, button, a, span, li {
+        font-family: var(--font-sf-compact);
+        letter-spacing: -0.012em;
+      }
+      h1, h2, h3, .sf-pro {
+        font-family: var(--font-sf-pro);
+      }
+    }
+
+    /* ==========================================================================
+       2. ТАКТИЛЬНІ ПОВЕРХНІ ТА АПАРАТНІ ЕЛЕМЕНТИ
+       ========================================================================== */
+    .tactile-card {
+      background: linear-gradient(145deg, var(--bg-surface-hi), var(--bg-surface));
+      border: 1px solid var(--border-subtle);
+      box-shadow:
+        10px 10px 22px var(--shadow-dark),
+        -8px -8px 18px var(--shadow-light);
+    }
+
+    .tactile-recessed {
+      background: var(--bg-recessed);
+      border: 1px solid var(--border-edge);
+      box-shadow:
+        inset 4px 4px 9px var(--shadow-dark),
+        inset -3px -3px 7px var(--shadow-light);
+    }
+
+    .tactile-btn {
+      background: linear-gradient(180deg, var(--bg-surface-hi) 0%, var(--bg-surface) 100%);
+      border: 1px solid var(--border-subtle);
+      box-shadow:
+        4px 4px 10px var(--shadow-dark),
+        -3px -3px 8px var(--shadow-light);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .tactile-btn:hover {
+      border-color: rgba(177, 255, 10, 0.55);
+    }
+
+    .tactile-btn:active,
+    .tactile-btn[aria-pressed="true"] {
+      background: var(--bg-recessed);
+      border-color: rgba(177, 255, 10, 0.45);
+      box-shadow:
+        inset 3px 3px 7px var(--shadow-dark),
+        inset -2px -2px 6px var(--shadow-light);
+      transform: translateY(0.5px);
+    }
+
+    /* Акцентна кнопка #B1FF0A з високим контрастом */
+    .tactile-btn-volt {
+      background: #63EE00;
+      color: #161629;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow:
+        0 6px 18px rgba(177, 255, 10, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+    }
+
+    .tactile-btn-volt:hover {
+      filter: brightness(1.05);
+      box-shadow:
+        0 8px 24px rgba(177, 255, 10, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    }
+
+    .tactile-btn-volt:active {
+      transform: translateY(1px);
+      box-shadow: inset 2px 3px 6px rgba(22, 22, 41, 0.35);
+    }
+
+    /* Світлодіодний індикатор (LED #B1FF0A) */
+    .led-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      background: #6E718F;
+      box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.45);
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .led-dot.is-on {
+      background: #63EE00;
+      box-shadow:
+        0 0 10px var(--volt-glow),
+        0 0 2px #FFFFFF,
+        inset 0 1px 1px rgba(255, 255, 255, 0.9);
+    }
+
+    /* Втоплений циферблат заряду */
+    .analog-dial {
+      background: radial-gradient(circle at 65% 65%, var(--bg-surface) 0%, var(--bg-recessed) 100%);
+      border: 1px solid var(--border-subtle);
+      box-shadow:
+        inset 7px 7px 15px var(--shadow-dark),
+        inset -6px -6px 13px var(--shadow-light);
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+  <!-- Skip Link -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#B1FF0A] focus:text-[#161629] focus:text-sm font-semibold">
+    До контенту
+  </a>
+
+  <!-- =========================================================================
+       ХЕДЕР (Мінімум слів, миттєва орієнтація)
+       ========================================================================= -->
+  <header class="sticky top-0 z-40 border-b border-black/5 dark:border-white/5 backdrop-blur-md bg-[#E4E5E9]/85 dark:bg-[#1E1E35]/85">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Логотип -->
+      <a href="index.html" class="flex items-center gap-2.5 shrink-0">
+        <span class="tactile-btn w-9 h-9 rounded-xl flex items-center justify-center text-[var(--volt-text)]">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>
+          </svg>
+        </span>
+        <span class="sf-pro font-semibold text-lg sm:text-xl tracking-tight">
+          Volt<span class="text-[var(--volt-text)]">Grid</span>
+        </span>
+      </a>
+
+      <!-- Навігація (по 1 слову) -->
+      <nav aria-label="Головна навігація" class="hidden md:flex items-center gap-2">
+        <a href="index.html" aria-current="page" class="tactile-recessed px-4 py-1.5 rounded-full text-sm font-semibold text-[var(--volt-text)]">
+          Огляд
+        </a>
+        <a href="simulator.html" class="px-4 py-1.5 rounded-full text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-main)] transition">
+          Симулятор
+        </a>
+        <a href="catalog.html" class="px-4 py-1.5 rounded-full text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-main)] transition">
+          Каталог
+        </a>
+        <a href="audit.html" class="px-4 py-1.5 rounded-full text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-main)] transition">
+          Аудит
+        </a>
+      </nav>
+
+      <!-- Праві контроли -->
+      <div class="flex items-center gap-2.5">
+        <a href="simulator.html" class="hidden sm:inline-flex items-center gap-2 tactile-recessed rounded-full px-3.5 py-1.5 text-xs sf-compact font-medium text-[var(--text-main)] hover:border-[#B1FF0A]/50 transition" title="Відкрити в симуляторі">
+          <span class="led-dot is-on"></span>
+          <span id="header-preset-name">Квартира 2К</span>
+        </a>
+
+        <button
+          id="theme-toggle"
+          type="button"
+          aria-pressed="true"
+          aria-label="Перемкнути тему"
+          class="tactile-btn w-10 h-10 rounded-full flex items-center justify-center"
+        >
+          <svg class="w-4 h-4 hidden dark:block text-[#B1FF0A]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+          </svg>
+          <svg class="w-4 h-4 block dark:hidden text-[#18182B]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+          </svg>
+        </button>
+
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+          aria-label="Меню"
+          class="md:hidden tactile-btn w-10 h-10 rounded-full flex items-center justify-center"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Мобільне меню -->
+    <nav id="mobile-menu" aria-label="Мобільна навігація" class="hidden md:hidden border-t border-black/5 dark:border-white/5 px-4 py-3 space-y-1.5">
+      <a href="index.html" aria-current="page" class="block tactile-recessed rounded-xl px-4 py-2.5 text-sm font-semibold text-[var(--volt-text)]">Огляд</a>
+      <a href="simulator.html" class="block rounded-xl px-4 py-2.5 text-sm font-medium text-[var(--text-muted)]">Симулятор</a>
+      <a href="catalog.html" class="block rounded-xl px-4 py-2.5 text-sm font-medium text-[var(--text-muted)]">Каталог</a>
+      <a href="audit.html" class="block rounded-xl px-4 py-2.5 text-sm font-medium text-[var(--text-muted)]">Аудит</a>
+    </nav>
+  </header>
+
+  <!-- =========================================================================
+       ОСНОВНИЙ КОНТЕНТ
+       ========================================================================= -->
+  <main id="main-content" class="flex-1">
+
+    <!-- 1. HERO + ЗБІЛЬШЕНИЙ ГОЛОВНИЙ ВІДЖЕТ ТЕЛЕМЕТРІЇ -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-14 sm:py-14 lg:py-16">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+
+        <!-- Ліва колонка: Лаконічний фокус (5 колонок) -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="inline-flex items-center gap-2 tactile-recessed rounded-full px-3.5 py-1.5">
+            <span class="led-dot is-on"></span>
+            <span class="sf-compact text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              LiFePO4 · BMS
+            </span>
+          </div>
+
+          <h1 class="sf-pro text-3xl sm:text-5xl font-semibold leading-[1.06] tracking-tight">
+            Автономне живлення без припущень
+          </h1>
+
+          <p class="text-base sm:text-lg text-[var(--text-muted)] leading-relaxed">
+            Розрахунок пускових струмів, ККД інвертора та реального часу роботи.
+          </p>
+
+          <!-- Дві інтуїтивні кнопки -->
+          <div class="flex flex-wrap items-center gap-3.5 pt-1">
+            <a href="simulator.html" class="tactile-btn-volt rounded-full px-7 py-3.5 text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2">
+              <span>Симулятор</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/>
+              </svg>
+            </a>
+
+            <a href="catalog.html" class="tactile-btn rounded-full px-7 py-3.5 text-sm sm:text-base font-medium inline-flex items-center justify-center">
+              Каталог станцій
+            </a>
+          </div>
+
+          <!-- 3 візуальні маркери замість тексту -->
+          <div class="grid grid-cols-3 gap-3 pt-3">
+            <div class="tactile-recessed rounded-2xl p-3.5">
+              <div class="sf-pro text-xl sm:text-2xl font-semibold tabular-nums text-[var(--volt-text)]">3–5×</div>
+              <div class="sf-compact text-xs text-[var(--text-muted)] mt-0.5">Пуск</div>
+            </div>
+            <div class="tactile-recessed rounded-2xl p-3.5">
+              <div class="sf-pro text-xl sm:text-2xl font-semibold tabular-nums">81%</div>
+              <div class="sf-compact text-xs text-[var(--text-muted)] mt-0.5">Віддача</div>
+            </div>
+            <div class="tactile-recessed rounded-2xl p-3.5">
+              <div class="sf-pro text-xl sm:text-2xl font-semibold tabular-nums">25%</div>
+              <div class="sf-compact text-xs text-[var(--text-muted)] mt-0.5">Резерв</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Права колонка: ЗБІЛЬШЕНИЙ інтерактивний віджет (7 колонок) -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="tactile-card rounded-[36px] p-6 sm:p-8 lg:p-9 space-y-6" aria-label="Віджет швидких сценаріїв">
+
+            <!-- Верхній дисплейний модуль -->
+            <div class="tactile-card rounded-[26px] p-5 sm:p-6 space-y-5">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="sf-compact text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+                    Автономність
+                  </span>
+                  <div id="widget-runtime" aria-live="polite" class="sf-pro text-4xl sm:text-5xl lg:text-[56px] font-semibold tabular-nums mt-1 leading-none">
+                    6 год 40 хв
+                  </div>
+                </div>
+
+                <!-- Апаратні маркування -->
+                <div class="flex items-center gap-2 shrink-0">
+                  <span id="widget-battery-badge" class="sf-compact px-3 h-7 rounded-full border border-black/15 dark:border-white/15 flex items-center justify-center text-xs font-semibold tabular-nums text-[var(--text-muted)]">
+                    2.0 кВт·год
+                  </span>
+                  <span class="sf-compact px-2.5 h-7 rounded-full border border-[#B1FF0A]/40 bg-[#B1FF0A]/10 flex items-center justify-center text-xs font-bold text-[var(--volt-text)]">
+                    LFP
+                  </span>
+                </div>
+              </div>
+
+              <!-- Втоплена плашка активного сценарію (візуальні індикатори потужності без зайвих слів) -->
+              <div class="tactile-recessed rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
+                <div class="min-w-0 space-y-1.5">
+                  <h2 id="widget-scenario-title" class="sf-pro text-xl sm:text-2xl font-semibold truncate">
+                    Квартира 2К
+                  </h2>
+                  <div class="flex flex-wrap items-center gap-3 sf-compact text-xs sm:text-sm text-[var(--text-muted)] tabular-nums">
+                    <span class="inline-flex items-center gap-1.5">
+                      <svg class="w-3.5 h-3.5 text-[var(--volt-text)]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>
+                      </svg>
+                      <span id="widget-nominal">335 Вт</span>
+                    </span>
+                    <span class="opacity-40">|</span>
+                    <span class="inline-flex items-center gap-1.5">
+                      <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                      </svg>
+                      <span id="widget-surge">980 Вт</span>
+                    </span>
+                  </div>
+                </div>
+
+                <a
+                  href="simulator.html"
+                  aria-label="Відкрити у симуляторі"
+                  class="tactile-btn w-12 h-12 rounded-full flex items-center justify-center text-[var(--volt-text)] shrink-0"
+                >
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M9 7h8v8"/>
+                  </svg>
+                </a>
+              </div>
+            </div>
+
+            <!-- Нижня секція віджета: Великий циферблат + 3 тактильні перемикачі -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
+
+              <!-- Втоплений циферблат заряду (5 колонок) -->
+              <div class="sm:col-span-5 flex justify-center">
+                <div class="analog-dial relative w-40 h-40 sm:w-44 sm:h-44 rounded-full flex items-center justify-center">
+                  <span class="absolute top-3 w-[1.5px] h-2.5 bg-neutral-400/70"></span>
+                  <span class="absolute bottom-3 w-[1.5px] h-2.5 bg-neutral-400/70"></span>
+                  <span class="absolute left-3 h-[1.5px] w-2.5 bg-neutral-400/70"></span>
+                  <span class="absolute right-3 h-[1.5px] w-2.5 bg-neutral-400/70"></span>
+
+                  <span class="sf-compact absolute top-6 text-[10px] font-semibold text-[var(--text-muted)]">100</span>
+                  <span class="sf-compact absolute right-6 text-[10px] font-semibold text-[var(--text-muted)]">25</span>
+                  <span class="sf-compact absolute left-6 text-[10px] font-semibold text-[var(--text-muted)]">75</span>
+
+                  <!-- Стрілка #B1FF0A -->
+                  <div
+                    id="dial-needle"
+                    class="absolute w-[2.5px] h-14 sm:h-16 bg-[#B1FF0A] rounded-full origin-bottom bottom-1/2 transition-transform duration-500 ease-out shadow-[0_0_10px_rgba(177,255,10,0.6)]"
+                    style="transform: rotate(-94deg);"
+                  ></div>
+
+                  <!-- Центральна втулка -->
+                  <div class="tactile-card w-14 h-14 rounded-full flex flex-col items-center justify-center z-10">
+                    <span id="dial-percent" class="sf-pro text-sm font-bold tabular-nums leading-none">74%</span>
+                    <span class="sf-compact text-[9px] uppercase tracking-wider text-[var(--text-muted)] mt-0.5">Заряд</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3 кнопки швидкого перемикання пресетів (7 колонок) -->
+              <div class="sm:col-span-7 space-y-3" role="group" aria-label="Швидкі сценарії">
+                <button
+                  type="button"
+                  data-preset="basic"
+                  aria-pressed="false"
+                  class="preset-btn tactile-btn w-full rounded-2xl px-4 py-3.5 text-left flex items-center justify-between gap-3"
+                >
+                  <div class="min-w-0">
+                    <div class="sf-pro text-sm sm:text-base font-semibold truncate">Роутер + Ноутбук</div>
+                    <div class="sf-compact text-xs text-[var(--text-muted)] tabular-nums mt-0.5">80 Вт · 12 год 30 хв</div>
+                  </div>
+                  <span class="led-dot" data-led="basic"></span>
+                </button>
+
+                <button
+                  type="button"
+                  data-preset="apartment-2k"
+                  aria-pressed="true"
+                  class="preset-btn tactile-btn w-full rounded-2xl px-4 py-3.5 text-left flex items-center justify-between gap-3"
+                >
+                  <div class="min-w-0">
+                    <div class="sf-pro text-sm sm:text-base font-semibold truncate">Котел + Холодильник</div>
+                    <div class="sf-compact text-xs text-[var(--text-muted)] tabular-nums mt-0.5">335 Вт · 6 год 40 хв</div>
+                  </div>
+                  <span class="led-dot is-on" data-led="apartment-2k"></span>
+                </button>
+
+                <button
+                  type="button"
+                  data-preset="office-5"
+                  aria-pressed="false"
+                  class="preset-btn tactile-btn w-full rounded-2xl px-4 py-3.5 text-left flex items-center justify-between gap-3"
+                >
+                  <div class="min-w-0">
+                    <div class="sf-pro text-sm sm:text-base font-semibold truncate">Офіс · 5 місць</div>
+                    <div class="sf-compact text-xs text-[var(--text-muted)] tabular-nums mt-0.5">620 Вт · 4 год 15 хв</div>
+                  </div>
+                  <span class="led-dot" data-led="office-5"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Нижня док-капсула -->
+          <div class="tactile-card rounded-full p-2 flex items-center justify-between gap-2">
+            <div class="tactile-recessed flex-1 rounded-full py-2.5 px-4 flex items-center gap-2.5 min-w-0">
+              <span class="led-dot is-on"></span>
+              <span id="storage-feedback" class="sf-compact text-xs text-[var(--text-muted)] truncate">
+                Синхронізовано · Квартира 2К
+              </span>
+            </div>
+            <a
+              href="simulator.html"
+              class="tactile-btn-volt rounded-full px-5 py-2.5 sf-compact text-xs font-bold shrink-0"
+            >
+              У щиток →
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         2. 3 ВІЗУАЛЬНІ ФАКТОРИ (Мінімум тексту — максимум візуального зчитування)
+         ========================================================================= -->
+    <section aria-labelledby="factors-heading" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
+      <div class="mb-8">
+        <h2 id="factors-heading" class="sf-pro text-2xl sm:text-3xl font-semibold tracking-tight">
+          Фізика розрахунків
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+        <!-- ФАКТОР 1: Пускові струми -->
+        <article class="tactile-card rounded-[28px] p-5 sm:p-6 space-y-4">
+          <div class="tactile-recessed rounded-2xl aspect-[16/9] overflow-hidden relative flex items-center justify-center p-4">
+            <img
+              src="assets/img/factor-inrush.webp"
+              alt="Графік пускового струму компресора"
+              width="480"
+              height="270"
+              loading="lazy"
+              class="w-full h-full object-cover rounded-xl"
+              onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+            >
+            <div class="hidden w-full h-full flex flex-col justify-between">
+              <div class="flex justify-between items-center sf-compact text-[11px] font-semibold">
+                <span class="text-[var(--text-muted)]">ПУСК КОМПРЕСОРА</span>
+                <span class="text-[var(--volt-text)] tabular-nums">700 Вт (×5)</span>
+              </div>
+              <svg viewBox="0 0 240 80" class="w-full h-20" aria-hidden="true">
+                <path d="M8 64 H62 L76 10 L90 64 H232" fill="none" stroke="#B1FF0A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <line x1="8" y1="48" x2="232" y2="48" stroke="currentColor" stroke-opacity="0.25" stroke-width="1.5" stroke-dasharray="4 4"/>
+              </svg>
+              <div class="flex justify-between sf-compact text-[11px] text-[var(--text-muted)] tabular-nums">
+                <span>База: 140 Вт</span>
+                <span>0.8 сек</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-baseline justify-between gap-2">
+            <h3 class="sf-pro text-lg font-semibold">Пускові струми</h3>
+            <span class="sf-compact text-xs font-bold text-[var(--volt-text)] tabular-nums">3–5×</span>
+          </div>
+
+          <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+            Компресор холодильника на старті споживає у 3–5 разів більше за номінал.
+          </p>
+        </article>
+
+        <!-- ФАКТОР 2: Корисна ємність -->
+        <article class="tactile-card rounded-[28px] p-5 sm:p-6 space-y-4">
+          <div class="tactile-recessed rounded-2xl aspect-[16/9] overflow-hidden relative flex items-center justify-center p-4">
+            <img
+              src="assets/img/factor-capacity.webp"
+              alt="Корисна ємність LiFePO4 81%"
+              width="480"
+              height="270"
+              loading="lazy"
+              class="w-full h-full object-cover rounded-xl"
+              onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+            >
+            <div class="hidden w-full h-full flex flex-col justify-between">
+              <div class="flex justify-between items-center sf-compact text-[11px] font-semibold">
+                <span class="text-[var(--text-muted)]">КОРИСНА ЄМНІСТЬ</span>
+                <span class="text-[var(--volt-text)] tabular-nums">81% NET</span>
+              </div>
+              <div class="my-auto space-y-2">
+                <div class="w-full h-6 rounded-full bg-black/20 p-1">
+                  <div class="h-full w-[81%] rounded-full bg-[#B1FF0A] flex items-center justify-end pr-2.5 sf-compact text-[10px] font-bold text-[#161629] tabular-nums">
+                    810 Вт·год
+                  </div>
+                </div>
+              </div>
+              <div class="flex justify-between sf-compact text-[11px] text-[var(--text-muted)] tabular-nums">
+                <span>90% DoD</span>
+                <span>×</span>
+                <span>90% ККД</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-baseline justify-between gap-2">
+            <h3 class="sf-pro text-lg font-semibold">Корисна ємність</h3>
+            <span class="sf-compact text-xs font-bold text-[var(--volt-text)] tabular-nums">~81%</span>
+          </div>
+
+          <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+            Реальна віддача LiFePO4: 90% глибина розряду помножена на 90% ККД інвертора.
+          </p>
+        </article>
+
+        <!-- ФАКТОР 3: Розумне розвантаження -->
+        <article class="tactile-card rounded-[28px] p-5 sm:p-6 space-y-4">
+          <div class="tactile-recessed rounded-2xl aspect-[16/9] overflow-hidden relative flex items-center justify-center p-4">
+            <img
+              src="assets/img/factor-shedding.webp"
+              alt="Автоматичне відключення групи Комфорт при 25%"
+              width="480"
+              height="270"
+              loading="lazy"
+              class="w-full h-full object-cover rounded-xl"
+              onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+            >
+            <div class="hidden w-full h-full flex flex-col justify-between">
+              <div class="flex justify-between items-center sf-compact text-[11px] font-semibold">
+                <span class="text-[var(--text-muted)]">LOAD SHEDDING</span>
+                <span class="text-[var(--volt-text)] tabular-nums">≤ 25%</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 my-auto">
+                <div class="rounded-xl border border-[#B1FF0A]/50 bg-[#B1FF0A]/10 p-2.5 flex items-center justify-between">
+                  <span class="sf-compact text-xs font-semibold">Критичні</span>
+                  <span class="led-dot is-on"></span>
+                </div>
+                <div class="rounded-xl border border-white/10 bg-black/15 p-2.5 flex items-center justify-between opacity-55">
+                  <span class="sf-compact text-xs font-medium">Комфорт</span>
+                  <span class="led-dot"></span>
+                </div>
+              </div>
+              <div class="sf-compact text-[11px] text-[var(--text-muted)]">
+                Пріоритет котла та зв’язку
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-baseline justify-between gap-2">
+            <h3 class="sf-pro text-lg font-semibold">Відсікання комфорту</h3>
+            <span class="sf-compact text-xs font-bold text-[var(--volt-text)] tabular-nums">25%</span>
+          </div>
+
+          <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+            Автоматичне вимкнення другорядних приладів при 25% заряду для збереження котла.
+          </p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================================
+       ФУТЕР
+       ========================================================================= -->
+  <footer class="border-t border-black/5 dark:border-white/5 py-7">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-[var(--text-muted)]">
+      <div class="flex items-center gap-2">
+        <span class="led-dot is-on"></span>
+        <span>VoltGrid · 2026</span>
+      </div>
+      <nav aria-label="Навігація у футері" class="flex gap-6">
+        <a href="index.html" class="hover:text-[var(--volt-text)] transition">Огляд</a>
+        <a href="simulator.html" class="hover:text-[var(--volt-text)] transition">Симулятор</a>
+        <a href="catalog.html" class="hover:text-[var(--volt-text)] transition">Каталог</a>
+        <a href="audit.html" class="hover:text-[var(--volt-text)] transition">Аудит</a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- =========================================================================
+       ЛОГІКА ТЕМИ, МЕНЮ ТА ПРЕСЕТІВ (localStorage)
+       ========================================================================= -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const PRESETS = {
+        'basic': {
+          id: 'basic',
+          shortName: 'Роутер + Ноутбук',
+          scenarioTitle: 'Роутер + Ноутбук',
+          runtime: '12 год 30 хв',
+          batteryLabel: '1.0 кВт·год',
+          nominalWatts: 80,
+          surgeWatts: 110,
+          reservePercent: 88,
+          dialAngle: -48,
+          systemId: 'ecoflow-delta-2',
+          appliances: [
+            { id: 'starlink-router', group: 'critical', hours: 12 },
+            { id: 'workstation-laptop', group: 'comfort', hours: 8 }
+          ]
+        },
+        'apartment-2k': {
+          id: 'apartment-2k',
+          shortName: 'Квартира 2К',
+          scenarioTitle: 'Квартира 2К',
+          runtime: '6 год 40 хв',
+          batteryLabel: '2.0 кВт·год',
+          nominalWatts: 335,
+          surgeWatts: 980,
+          reservePercent: 74,
+          dialAngle: -94,
+          systemId: 'ecoflow-delta-2',
+          appliances: [
+            { id: 'gas-boiler', group: 'critical', hours: 8 },
+            { id: 'fridge-inverter', group: 'critical', hours: 24 },
+            { id: 'starlink-router', group: 'critical', hours: 12 }
+          ]
+        },
+        'office-5': {
+          id: 'office-5',
+          shortName: 'Офіс · 5 місць',
+          scenarioTitle: 'Офіс · 5 місць',
+          runtime: '4 год 15 хв',
+          batteryLabel: '5.1 кВт·год',
+          nominalWatts: 620,
+          surgeWatts: 950,
+          reservePercent: 52,
+          dialAngle: -168,
+          systemId: 'hybrid-5kw-lifepo4',
+          appliances: [
+            { id: 'starlink-router', group: 'critical', hours: 10 },
+            { id: 'workstation-laptop', group: 'comfort', hours: 8 }
+          ]
+        }
+      };
+
+      const PRESET_STORAGE_KEY = 'voltgrid-active-preset';
+
+      const runtimeEl = document.getElementById('widget-runtime');
+      const titleEl = document.getElementById('widget-scenario-title');
+      const nominalEl = document.getElementById('widget-nominal');
+      const surgeEl = document.getElementById('widget-surge');
+      const batteryBadgeEl = document.getElementById('widget-battery-badge');
+      const needleEl = document.getElementById('dial-needle');
+      const dialPercentEl = document.getElementById('dial-percent');
+      const feedbackEl = document.getElementById('storage-feedback');
+      const headerPresetNameEl = document.getElementById('header-preset-name');
+      const presetButtons = document.querySelectorAll('.preset-btn');
+
+      function applyPreset(presetKey, shouldSave = true) {
+        const preset = PRESETS[presetKey] || PRESETS['apartment-2k'];
+
+        runtimeEl.textContent = preset.runtime;
+        titleEl.textContent = preset.scenarioTitle;
+        nominalEl.textContent = `${preset.nominalWatts} Вт`;
+        surgeEl.textContent = `${preset.surgeWatts} Вт`;
+        batteryBadgeEl.textContent = preset.batteryLabel;
+        dialPercentEl.textContent = `${preset.reservePercent}%`;
+        needleEl.style.transform = `rotate(${preset.dialAngle}deg)`;
+
+        if (headerPresetNameEl) {
+          headerPresetNameEl.textContent = preset.shortName;
+        }
+
+        presetButtons.forEach((btn) => {
+          const isMatch = btn.dataset.preset === preset.id;
+          btn.setAttribute('aria-pressed', String(isMatch));
+          const led = btn.querySelector('.led-dot');
+          if (led) led.classList.toggle('is-on', isMatch);
+        });
+
+        if (shouldSave) {
+          localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(preset));
+          feedbackEl.textContent = `Синхронізовано · ${preset.shortName}`;
+        }
+      }
+
+      try {
+        const savedRaw = localStorage.getItem(PRESET_STORAGE_KEY);
+        const parsed = savedRaw ? JSON.parse(savedRaw) : null;
+        if (parsed && parsed.id && PRESETS[parsed.id]) {
+          applyPreset(parsed.id, false);
+        } else {
+          applyPreset('apartment-2k', true);
+        }
+      } catch {
+        applyPreset('apartment-2k', true);
+      }
+
+      presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset, true));
+      });
+
+      // Перемикач теми
+      const themeBtn = document.getElementById('theme-toggle');
+      if (themeBtn) {
+        const syncThemeAria = () => {
+          const isDark = document.documentElement.classList.contains('dark');
+          themeBtn.setAttribute('aria-pressed', String(isDark));
+        };
+        syncThemeAria();
+
+        themeBtn.addEventListener('click', () => {
+          const nextDark = !document.documentElement.classList.contains('dark');
+          document.documentElement.classList.toggle('dark', nextDark);
+          localStorage.setItem('voltgrid-theme', nextDark ? 'dark' : 'light');
+          syncThemeAria();
+          window.dispatchEvent(new CustomEvent('voltgrid:theme-changed', { detail: { isDark: nextDark } }));
+        });
+      }
+
+      // Мобільне меню
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      if (mobileMenuBtn && mobileMenu) {
+        mobileMenuBtn.addEventListener('click', () => {
+          const expanded = mobileMenuBtn.getAttribute('aria-expanded') === 'true';
+          mobileMenuBtn.setAttribute('aria-expanded', String(!expanded));
+          mobileMenu.classList.toggle('hidden');
+        });
+      }
+    });
+  </script>
+</body>
+</html>

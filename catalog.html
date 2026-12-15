@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VoltGrid — Каталог систем</title>
+  <meta name="description" content="Каталог зарядних станцій LiFePO4 та гібридних інверторів з фільтрацією за ємністю, хімією та бюджетом.">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VoltGrid">
+  <meta property="og:title" content="VoltGrid — Каталог зарядних станцій та інверторів">
+  <meta property="og:description" content="Підбір портативних станцій та гібридних систем із миттєвим тестуванням у симуляторі навантаження.">
+  <meta property="og:url" content="https://voltgrid.vercel.app/catalog.html">
+  <meta property="og:image" content="https://voltgrid.vercel.app/assets/og-banner.png">
+
+  <!-- Favicon (#63EE00) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E1E35'/%3E%3Cpath d='M18 5L9 18h7l-2 9 9-13h-7l2-9z' fill='%2363EE00'/%3E%3C/svg%3E">
+
+  <!-- Anti-FOUC -->
+  <script>
+    (function () {
+      const saved = localStorage.getItem('voltgrid-theme');
+      if (saved === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            volt: '#63EE00',
+            night: '#1E1E35',
+          },
+          fontFamily: {
+            pro: ['"SF Pro Display"', '"SF Pro Text"', '"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            compact: ['"SF Compact Text"', '"SF Compact Display"', '"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       1. ТИПОГРАФІКА SAN FRANCISCO (SF Pro + SF Compact)
+       ========================================================================== */
+    :root {
+      --font-sf-pro: "SF Pro Display", "SF Pro Text", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-sf-compact: "SF Compact Text", "SF Compact Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+      /* Light Mode */
+      --bg-canvas: #E4E5E9;
+      --bg-surface: #ECEEF2;
+      --bg-surface-hi: #F6F7FA;
+      --bg-recessed: #DCDFE6;
+      --border-subtle: rgba(255, 255, 255, 0.85);
+      --border-edge: rgba(30, 30, 53, 0.09);
+      --shadow-dark: #C2C5D0;
+      --shadow-light: #FFFFFF;
+      --text-main: #18182B;
+      --text-muted: #5E6078;
+
+      --volt: #63EE00;
+      --volt-text: #3B8F00;
+      --volt-glow: rgba(99, 238, 0, 0.55);
+      --danger: #FF3B5C;
+    }
+
+    html.dark {
+      /* Dark Mode (#1E1E35) */
+      --bg-canvas: #1E1E35;
+      --bg-surface: #252542;
+      --bg-surface-hi: #2D2D4E;
+      --bg-recessed: #161629;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-edge: rgba(10, 10, 22, 0.55);
+      --shadow-dark: #131324;
+      --shadow-light: #2B2B4B;
+      --text-main: #F4F5F9;
+      --text-muted: #9496B5;
+
+      --volt: #63EE00;
+      --volt-text: #63EE00;
+      --volt-glow: rgba(99, 238, 0, 0.65);
+    }
+
+    body {
+      font-family: var(--font-sf-pro);
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    h1, h2, h3, .sf-pro {
+      font-family: var(--font-sf-pro);
+      letter-spacing: -0.024em;
+    }
+
+    .sf-compact {
+      font-family: var(--font-sf-compact);
+      letter-spacing: -0.01em;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 640px) {
+      body, p, button, a, span, input {
+        font-family: var(--font-sf-compact);
+        letter-spacing: -0.012em;
+      }
+      h1, h2, h3, .sf-pro {
+        font-family: var(--font-sf-pro);
+      }
+    }
+
+    /* ==========================================================================
+       2. ТАКТИЛЬНІ ПОВЕРХНІ ТА ЕЛЕМЕНТИ КЕРУВАННЯ
+       ========================================================================== */
+    .tactile-card {
+      background: linear-gradient(145deg, var(--bg-surface-hi), var(--bg-surface));
+      border: 1px solid var(--border-subtle);
+      box-shadow:
+        9px 9px 20px var(--shadow-dark),
+        -7px -7px 16px var(--shadow-light);
+    }
+
+    .tactile-recessed {
+      background: var(--bg-recessed);
+      border: 1px solid var(--border-edge);
+      box-shadow:
+        inset 4px 4px 8px var(--shadow-dark),
+        inset -3px -3px 7px var(--shadow-light);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .tactile-recessed:focus-within {
+      border-color: rgba(99, 238, 0, 0.55);
+    }
+
+    .tactile-btn {
+      background: linear-gradient(180deg, var(--bg-surface-hi) 0%, var(--bg-surface) 100%);
+      border: 1px solid var(--border-subtle);
+      box-shadow:
+        4px 4px 10px var(--shadow-dark),
+        -3px -3px 8px var(--shadow-light);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .tactile-btn:hover {
+      border-color: rgba(99, 238, 0, 0.5);
+    }
+
+    .tactile-btn:active,
+    .tactile-btn[aria-pressed="true"] {
+      background: var(--bg-recessed);
+      border-color: rgba(99, 238, 0, 0.45);
+      box-shadow:
+        inset 3px 3px 6px var(--shadow-dark),
+        inset -2px -2px 5px var(--shadow-light);
+      transform: translateY(0.5px);
+    }
+
+    .tactile-btn-volt {
+      background: #63EE00;
+      color: #161629;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow:
+        0 5px 15px rgba(99, 238, 0, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+    }
+
+    .tactile-btn-volt:hover {
+      filter: brightness(1.05);
+      box-shadow:
+        0 7px 20px rgba(99, 238, 0, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    }
+
+    .tactile-btn-volt:active {
+      transform: translateY(1px);
+      box-shadow: inset 2px 3px 6px rgba(22, 22, 41, 0.35);
+    }
+
+    .led-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background: #6E718F;
+      box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+    }
+
+    .led-dot.is-on {
+      background: #63EE00;
+      box-shadow:
+        0 0 9px var(--volt-glow),
+        0 0 2px #FFFFFF;
+    }
+
+    .led-dot.is-amber {
+      background: #F59E0B;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.65);
+    }
+
+    .led-dot.is-danger {
+      background: var(--danger);
+      box-shadow: 0 0 10px rgba(255, 59, 92, 0.65);
+    }
+
+    /* Слайдер бюджету */
+    input[type="range"].tactile-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 9999px;
+      background: var(--bg-recessed);
+      box-shadow:
+        inset 2px 2px 4px var(--shadow-dark),
+        inset -1px -1px 3px var(--shadow-light);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].tactile-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 19px;
+      height: 19px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, var(--bg-surface-hi) 0%, var(--bg-surface) 100%);
+      border: 1.5px solid #63EE00;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      cursor: grab;
+    }
+
+    input[type="range"].tactile-slider::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#63EE00] focus:text-[#161629] focus:text-sm font-semibold">
+    До каталогу
+  </a>
+
+  <!-- =========================================================================
+       ХЕДЕР
+       ========================================================================= -->
+  <header class="sticky top-0 z-40 border-b border-black/5 dark:border-white/5 backdrop-blur-md bg-[#E4E5E9]/85 dark:bg-[#1E1E35]/85">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <a href="index.html" class="flex items-center gap-2.5 shrink-0">
+        <span class="tactile-btn w-9 h-9 rounded-xl flex items-center justify-center text-[var(--volt-text)]">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>
+          </svg>
+        </span>
+        <span class="sf-pro font-semibold text-lg sm:text-xl tracking-tight">
+          Volt<span class="text-[var(--volt-text)]">Grid</span>
+        </span>
+      </a>
+
+      <nav aria-label="Головна навігація" class="hidden md:flex items-center gap-2">
+        <a href="index.html" class="px-4 py-1.5 rounded-full text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-main)] transition">
+          Огляд
+        </a>
+        <a href="simulator.html" class="px-4 py-1.5 rounded-full text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-main)] transition">
+          Симулятор
+        </a>
+        <a href="catalog.html" aria-current="page" class="tactile-recessed px-4 py-1.5 rounded-full text-sm font-semibold text-[var(--volt-text)]">
+          Каталог
+        </a>
+        <a href="audit.html" class="px-4 py-1.5 rounded-full text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-main)] transition">
+          Аудит
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <span id="catalog-count-pill" aria-live="polite" class="hidden sm:inline-flex items-center gap-2 tactile-recessed rounded-full px-3.5 py-1.5 sf-compact text-xs font-semibold text-[var(--text-muted)] tabular-nums">
+          <span class="led-dot is-on"></span>
+          <span id="catalog-count-text">0 систем</span>
+        </span>
+
+        <button
+          id="theme-toggle"
+          type="button"
+          aria-pressed="true"
+          aria-label="Перемкнути тему"
+          class="tactile-btn w-10 h-10 rounded-full flex items-center justify-center"
+        >
+          <svg class="w-4 h-4 hidden dark:block text-[#63EE00]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+          </svg>
+          <svg class="w-4 h-4 block dark:hidden text-[#18182B]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+          </svg>
+        </button>
+
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+          aria-label="Меню"
+          class="md:hidden tactile-btn w-10 h-10 rounded-full flex items-center justify-center"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <nav id="mobile-menu" aria-label="Мобільна навігація" class="hidden md:hidden border-t border-black/5 dark:border-white/5 px-4 py-3 space-y-1.5">
+      <a href="index.html" class="block rounded-xl px-4 py-2.5 text-sm font-medium text-[var(--text-muted)]">Огляд</a>
+      <a href="simulator.html" class="block rounded-xl px-4 py-2.5 text-sm font-medium text-[var(--text-muted)]">Симулятор</a>
+      <a href="catalog.html" aria-current="page" class="block tactile-recessed rounded-xl px-4 py-2.5 text-sm font-semibold text-[var(--volt-text)]">Каталог</a>
+      <a href="audit.html" class="block rounded-xl px-4 py-2.5 text-sm font-medium text-[var(--text-muted)]">Аудит</a>
+    </nav>
+  </header>
+
+  <!-- =========================================================================
+       ОСНОВНИЙ КОНТЕНТ
+       ========================================================================= -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- 1. ПАНЕЛЬ ФІЛЬТРАЦІЇ -->
+    <section aria-label="Фільтри каталогу" class="tactile-card rounded-[28px] p-4 sm:p-5 space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+
+        <!-- Втоплений рядок пошуку за назвою (4 колонки) -->
+        <div class="lg:col-span-4">
+          <label for="search-input" class="sr-only">Пошук за назвою</label>
+          <div class="tactile-recessed rounded-full px-4 py-2.5 flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-[var(--text-muted)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path stroke-linecap="round" d="M20 20l-3.5-3.5"></path>
+            </svg>
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Пошук моделі..."
+              class="bg-transparent w-full text-sm text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none"
+            >
+            <button
+              id="clear-search-btn"
+              type="button"
+              aria-label="Очистити пошук"
+              class="hidden sf-compact text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] px-1"
+            >✕</button>
+          </div>
+        </div>
+
+        <!-- Перемикач типу обладнання: Усі / Портативні станції / Гібридні інвертори + АКБ (5 колонок) -->
+        <div class="lg:col-span-5">
+          <div class="tactile-recessed rounded-full p-1 relative grid grid-cols-3 items-center h-10" role="group" aria-label="Тип обладнання">
+            <div
+              id="type-thumb"
+              class="tactile-btn rounded-full h-8 w-[calc(33.333%-4px)] absolute left-1 transition-transform duration-200 pointer-events-none border-[#63EE00]/40"
+              style="transform: translateX(0%);"
+            ></div>
+            <button type="button" data-type="all" data-idx="0" aria-pressed="true" class="type-btn sf-compact relative z-10 text-[11px] sm:text-xs font-bold text-[var(--volt-text)] py-1 truncate px-1">
+              Усі
+            </button>
+            <button type="button" data-type="station" data-idx="1" aria-pressed="false" class="type-btn sf-compact relative z-10 text-[11px] sm:text-xs font-semibold text-[var(--text-muted)] py-1 truncate px-1">
+              Портативні станції
+            </button>
+            <button type="button" data-type="hybrid" data-idx="2" aria-pressed="false" class="type-btn sf-compact relative z-10 text-[11px] sm:text-xs font-semibold text-[var(--text-muted)] py-1 truncate px-1">
+              Інвертори + АКБ
+            </button>
+          </div>
+        </div>
+
+        <!-- Фільтр за типом хімії: Усі / LiFePO4 / Li-ion NMC (3 колонки) -->
+        <div class="lg:col-span-3">
+          <div class="tactile-recessed rounded-full p-1 relative grid grid-cols-3 items-center h-10" role="group" aria-label="Тип хімії батареї">
+            <div
+              id="chem-thumb"
+              class="tactile-btn rounded-full h-8 w-[calc(33.333%-4px)] absolute left-1 transition-transform duration-200 pointer-events-none border-[#63EE00]/40"
+              style="transform: translateX(0%);"
+            ></div>
+            <button type="button" data-chem="all" data-idx="0" aria-pressed="true" class="chem-btn sf-compact relative z-10 text-[11px] sm:text-xs font-bold text-[var(--volt-text)] py-1">
+              Усі
+            </button>
+            <button type="button" data-chem="LiFePO4" data-idx="1" aria-pressed="false" class="chem-btn sf-compact relative z-10 text-[11px] sm:text-xs font-semibold text-[var(--text-muted)] py-1">
+              LiFePO4
+            </button>
+            <button type="button" data-chem="Li-ion NMC" data-idx="2" aria-pressed="false" class="chem-btn sf-compact relative z-10 text-[11px] sm:text-xs font-semibold text-[var(--text-muted)] py-1">
+              NMC
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Слайдер максимального бюджету у гривнях -->
+      <div class="pt-1 border-t border-black/5 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center justify-between sm:justify-start gap-3 shrink-0">
+          <label for="budget-slider" class="sf-compact text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Бюджет до
+          </label>
+          <span id="budget-value" class="sf-pro text-base sm:text-lg font-bold text-[var(--volt-text)] tabular-nums">
+            100 000 ₴
+          </span>
+        </div>
+
+        <div class="flex-1 max-w-2xl space-y-1">
+          <input
+            id="budget-slider"
+            type="range"
+            min="20000"
+            max="100000"
+            step="1000"
+            value="100000"
+            class="tactile-slider"
+            style="background: linear-gradient(to right, #63EE00 0%, #63EE00 100%, var(--bg-recessed) 100%, var(--bg-recessed) 100%);"
+          >
+          <div class="flex justify-between px-1 sf-compact text-[10px] text-[var(--text-muted)] tabular-nums" aria-hidden="true">
+            <span>20 000 ₴</span>
+            <span>40 000 ₴</span>
+            <span>60 000 ₴</span>
+            <span>80 000 ₴</span>
+            <span>100 000 ₴</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. СТАН ПОМИЛКИ ЗАВАНТАЖЕННЯ (приховано за замовчуванням) -->
+    <section id="error-state" role="alert" class="hidden tactile-card rounded-[28px] p-8 text-center max-w-md mx-auto space-y-4">
+      <div class="inline-flex items-center gap-2 tactile-recessed rounded-full px-3.5 py-1.5">
+        <span class="led-dot is-danger"></span>
+        <span class="sf-compact text-xs font-bold text-[#FF3B5C]">DATA FETCH ERROR</span>
+      </div>
+      <h2 class="sf-pro text-lg font-semibold">Не вдалося завантажити data/data.json</h2>
+      <p class="sf-compact text-xs text-[var(--text-muted)]">
+        Перевірте запуск локального сервера (Live Server) або наявність файлу даних.
+      </p>
+      <button id="retry-fetch-btn" type="button" class="tactile-btn rounded-full px-6 py-2.5 sf-compact text-xs font-semibold text-[var(--volt-text)]">
+        Повторити запит
+      </button>
+    </section>
+
+    <!-- 3. СІТКА КАРТОК ОБЛАДНАННЯ (зі скелетон-заглушками під час fetch) -->
+    <section aria-label="Список енергосистем">
+      <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Скелетон-заглушки (3 шт) -->
+        <div class="tactile-card rounded-[28px] p-5 space-y-4 animate-pulse" aria-hidden="true">
+          <div class="tactile-recessed rounded-2xl aspect-[16/10]"></div>
+          <div class="h-5 w-2/3 rounded-full bg-white/10"></div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="tactile-recessed rounded-xl h-14"></div>
+            <div class="tactile-recessed rounded-xl h-14"></div>
+            <div class="tactile-recessed rounded-xl h-14"></div>
+            <div class="tactile-recessed rounded-xl h-14"></div>
+          </div>
+          <div class="flex justify-between items-center pt-2">
+            <div class="h-6 w-24 rounded-full bg-white/10"></div>
+            <div class="h-10 w-36 rounded-full bg-white/10"></div>
+          </div>
+        </div>
+
+        <div class="tactile-card rounded-[28px] p-5 space-y-4 animate-pulse" aria-hidden="true">
+          <div class="tactile-recessed rounded-2xl aspect-[16/10]"></div>
+          <div class="h-5 w-2/3 rounded-full bg-white/10"></div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="tactile-recessed rounded-xl h-14"></div>
+            <div class="tactile-recessed rounded-xl h-14"></div>
+            <div class="tactile-recessed rounded-xl h-14"></div>
+            <div class="tactile-recessed rounded-xl h-14"></div>
+          </div>
+          <div class="flex justify-between items-center pt-2">
+            <div class="h-6 w-24 rounded-full bg-white/10"></div>
+            <div class="h-10 w-36 rounded-full bg-white/10"></div>
+          </div>
+        </div>
+
+        <div class="tactile-card rounded-[28px] p-5 space-y-4 animate-pulse hidden lg:block" aria-hidden="true">
+          <div class="tactile-recessed rounded-2xl aspect-[16/10]"></div>
+          <div class="h-5 w-2/3 rounded-full bg-white/10"></div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="tactile-recessed rounded-xl h-14"></div>
+            <div class="tactile-recessed rounded-xl h-14"></div>
+            <div class="tactile-recessed rounded-xl h-14"></div>
+            <div class="tactile-recessed rounded-xl h-14"></div>
+          </div>
+          <div class="flex justify-between items-center pt-2">
+            <div class="h-6 w-24 rounded-full bg-white/10"></div>
+            <div class="h-10 w-36 rounded-full bg-white/10"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Порожній стан при фільтрації -->
+      <div id="empty-filter-state" class="hidden tactile-recessed rounded-[28px] p-8 text-center space-y-3">
+        <div class="sf-pro text-base font-semibold">За обраними фільтрами моделей немає</div>
+        <button id="reset-filters-btn" type="button" class="tactile-btn rounded-full px-5 py-2 sf-compact text-xs font-semibold text-[var(--volt-text)]">
+          Скинути фільтри
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================================
+       ФУТЕР
+       ========================================================================= -->
+  <footer class="border-t border-black/5 dark:border-white/5 py-6 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-[var(--text-muted)]">
+      <div class="flex items-center gap-2">
+        <span class="led-dot is-on"></span>
+        <span>VoltGrid · 2026</span>
+      </div>
+      <nav aria-label="Навігація у футері" class="flex gap-6">
+        <a href="index.html" class="hover:text-[var(--volt-text)] transition">Огляд</a>
+        <a href="simulator.html" class="hover:text-[var(--volt-text)] transition">Симулятор</a>
+        <a href="catalog.html" class="hover:text-[var(--volt-text)] transition">Каталог</a>
+        <a href="audit.html" class="hover:text-[var(--volt-text)] transition">Аудит</a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- =========================================================================
+       ЛОГІКА КАТАЛОГУ: ASYNC FETCH, ФІЛЬТРАЦІЯ ТА ПЕРЕДАЧА В СИМУЛЯТОР
+       ========================================================================= -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const gridEl = document.getElementById('catalog-grid');
+      const errorStateEl = document.getElementById('error-state');
+      const emptyStateEl = document.getElementById('empty-filter-state');
+      const countTextEl = document.getElementById('catalog-count-text');
+
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+      const budgetSlider = document.getElementById('budget-slider');
+      const budgetValueEl = document.getElementById('budget-value');
+
+      let allSystems = [];
+      const filterState = {
+        query: '',
+        type: 'all',      // 'all' | 'station' | 'hybrid'
+        chemistry: 'all', // 'all' | 'LiFePO4' | 'Li-ion NMC'
+        maxBudget: 100000
+      };
+
+      const formatNumber = (num) => new Intl.NumberFormat('uk-UA').format(num);
+
+      // Ізометрична технічна ілюстрація (fallback до генерації .webp)
+      function getHardwareFallbackSVG(type) {
+        if (type === 'hybrid') {
+          return `
+            <svg viewBox="0 0 220 120" class="w-44 h-24" aria-hidden="true">
+              <!-- Настінний гібридний інвертор -->
+              <rect x="44" y="14" width="54" height="72" rx="10" fill="var(--bg-surface-hi)" stroke="var(--border-subtle)" stroke-width="1.5"/>
+              <rect x="56" y="26" width="30" height="18" rx="4" fill="var(--bg-recessed)"/>
+              <circle cx="71" cy="58" r="4" fill="#63EE00"/>
+              <!-- Акумуляторний блок 48V -->
+              <rect x="112" y="28" width="64" height="58" rx="10" fill="var(--bg-surface-hi)" stroke="var(--border-subtle)" stroke-width="1.5"/>
+              <line x1="124" y1="46" x2="164" y2="46" stroke="#63EE00" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="124" y1="58" x2="152" y2="58" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="98" y1="70" x2="112" y2="70" stroke="#63EE00" stroke-width="2"/>
+            </svg>
+          `;
+        }
+        return `
+          <svg viewBox="0 0 220 120" class="w-44 h-24" aria-hidden="true">
+            <!-- Ручка портативної станції -->
+            <path d="M74 30 V22 C74 18 77 15 81 15 H139 C143 15 146 18 146 22 V30" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="3.5"/>
+            <!-- Корпус станції -->
+            <rect x="62" y="28" width="96" height="68" rx="14" fill="var(--bg-surface-hi)" stroke="var(--border-subtle)" stroke-width="1.5"/>
+            <!-- Дисплей телеметрії -->
+            <rect x="76" y="42" width="42" height="24" rx="6" fill="var(--bg-recessed)"/>
+            <line x1="83" y1="54" x2="108" y2="54" stroke="#63EE00" stroke-width="3" stroke-linecap="round"/>
+            <!-- Розетки 220V -->
+            <circle cx="136" cy="48" r="6" fill="var(--bg-recessed)"/>
+            <circle cx="136" cy="68" r="6" fill="var(--bg-recessed)"/>
+            <circle cx="82" cy="80" r="3" fill="#63EE00"/>
+          </svg>
+        `;
+      }
+
+      // Рендер однієї картки обладнання
+      function createSystemCardHTML(sys) {
+        const isLfp = sys.chemistry === 'LiFePO4';
+        const netPercent = Math.round((sys.dod || 0.9) * (sys.efficiency || 0.9) * 100);
+        const typeLabel = sys.type === 'hybrid' ? 'Інвертор + АКБ' : 'Портативна станція';
+
+        return `
+          <article class="tactile-card rounded-[28px] p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-4">
+              <!-- Зображення + бейдж хімії -->
+              <div class="tactile-recessed rounded-2xl aspect-[16/10] overflow-hidden relative flex items-center justify-center p-3">
+                <img
+                  src="${sys.image || ''}"
+                  alt="${sys.name}"
+                  width="480"
+                  height="300"
+                  loading="lazy"
+                  class="w-full h-full object-cover rounded-xl"
+                  onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                >
+                <div class="hidden flex items-center justify-center w-full h-full">
+                  ${getHardwareFallbackSVG(sys.type)}
+                </div>
+
+                <!-- Бейдж хімії -->
+                <span class="tactile-card absolute top-2.5 right-2.5 rounded-full px-2.5 py-1 inline-flex items-center gap-1.5 sf-compact text-[11px] font-bold">
+                  <span class="led-dot ${isLfp ? 'is-on' : 'is-amber'}"></span>
+                  <span>${sys.chemistry}</span>
+                </span>
+              </div>
+
+              <!-- Назва та категорія -->
+              <div>
+                <span class="sf-compact text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  ${typeLabel}
+                </span>
+                <h2 class="sf-pro text-lg sm:text-xl font-semibold leading-snug mt-0.5">
+                  ${sys.name}
+                </h2>
+              </div>
+
+              <!-- Ключові інженерні параметри у SF Compact -->
+              <div class="grid grid-cols-2 gap-2.5 sf-compact tabular-nums">
+                <div class="tactile-recessed rounded-xl p-2.5">
+                  <div class="text-[10px] font-semibold uppercase text-[var(--text-muted)]">Ємність</div>
+                  <div class="text-sm font-bold mt-0.5">${formatNumber(sys.capacityWh)} Вт·год</div>
+                </div>
+
+                <div class="tactile-recessed rounded-xl p-2.5">
+                  <div class="text-[10px] font-semibold uppercase text-[var(--text-muted)]">Номінал / Пік</div>
+                  <div class="text-sm font-bold mt-0.5">${formatNumber(sys.nominalWatts)} / ${formatNumber(sys.surgeWatts)} Вт</div>
+                </div>
+
+                <div class="tactile-recessed rounded-xl p-2.5">
+                  <div class="text-[10px] font-semibold uppercase text-[var(--text-muted)]">Зарядка AC</div>
+                  <div class="text-sm font-bold mt-0.5">${formatNumber(sys.maxChargeWatts)} Вт</div>
+                </div>
+
+                <div class="tactile-recessed rounded-xl p-2.5">
+                  <div class="text-[10px] font-semibold uppercase text-[var(--text-muted)]">Віддача (DoD×ККД)</div>
+                  <div class="text-sm font-bold text-[var(--volt-text)] mt-0.5">${netPercent}%</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Ціна + Кнопка переходу в симулятор -->
+            <div class="pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-between gap-3">
+              <div>
+                <div class="sf-compact text-[10px] uppercase text-[var(--text-muted)]">Ціна</div>
+                <div class="sf-pro text-lg sm:text-xl font-bold tabular-nums">${formatNumber(sys.priceUah)} ₴</div>
+              </div>
+
+              <button
+                type="button"
+                data-test-system="${sys.id}"
+                class="tactile-btn-volt rounded-full px-4 py-2.5 sf-compact text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+              >
+                <span>Тестувати в симуляторі</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }
+
+      // Застосування фільтрів і рендер сітки
+      function renderFilteredCatalog() {
+        const q = filterState.query.trim().toLowerCase();
+
+        const filtered = allSystems.filter((sys) => {
+          const matchesQuery = !q || sys.name.toLowerCase().includes(q) || sys.chemistry.toLowerCase().includes(q);
+          const matchesType = filterState.type === 'all' || sys.type === filterState.type;
+          const matchesChem = filterState.chemistry === 'all' || sys.chemistry === filterState.chemistry;
+          const matchesBudget = sys.priceUah <= filterState.maxBudget;
+          return matchesQuery && matchesType && matchesChem && matchesBudget;
+        });
+
+        countTextEl.textContent = `${filtered.length} з ${allSystems.length}`;
+
+        if (filtered.length === 0) {
+          gridEl.innerHTML = '';
+          emptyStateEl.classList.remove('hidden');
+        } else {
+          emptyStateEl.classList.add('hidden');
+          gridEl.innerHTML = filtered.map(createSystemCardHTML).join('');
+        }
+      }
+
+      // Асинхронне завантаження data/data.json
+      async function loadCatalog() {
+        errorStateEl.classList.add('hidden');
+        emptyStateEl.classList.add('hidden');
+
+        try {
+          const response = await fetch('data/data.json');
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const data = await response.json();
+          if (!data || !Array.isArray(data.powerSystems)) {
+            throw new Error('Invalid JSON schema');
+          }
+
+          allSystems = data.powerSystems;
+
+          // Підлаштовуємо максимум слайдера під найдорожчу систему в JSON
+          const maxPrice = Math.max(...allSystems.map((s) => s.priceUah), 100000);
+          const roundedMax = Math.ceil(maxPrice / 5000) * 5000;
+          budgetSlider.max = String(roundedMax);
+          budgetSlider.value = String(roundedMax);
+          filterState.maxBudget = roundedMax;
+          budgetValueEl.textContent = `${formatNumber(roundedMax)} ₴`;
+
+          renderFilteredCatalog();
+        } catch (err) {
+          console.error('Помилка завантаження каталогу:', err);
+          gridEl.innerHTML = '';
+          errorStateEl.classList.remove('hidden');
+          countTextEl.textContent = 'Помилка';
+        }
+      }
+
+      // Інтеграція з simulator.html через localStorage
+      gridEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-test-system]');
+        if (!btn) return;
+
+        const systemId = btn.dataset.testSystem;
+        localStorage.setItem('voltgrid-selected-system', systemId);
+
+        // Оновлюємо також systemId у збереженому пресеті, якщо він існує
+        try {
+          const presetRaw = localStorage.getItem('voltgrid-active-preset');
+          if (presetRaw) {
+            const preset = JSON.parse(presetRaw);
+            preset.systemId = systemId;
+            localStorage.setItem('voltgrid-active-preset', JSON.stringify(preset));
+          }
+        } catch {
+          // Ігноруємо помилку парсингу
+        }
+
+        window.location.href = 'simulator.html';
+      });
+
+      // Обробники фільтрів
+      searchInput.addEventListener('input', (e) => {
+        filterState.query = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', !filterState.query);
+        renderFilteredCatalog();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        filterState.query = '';
+        clearSearchBtn.classList.add('hidden');
+        renderFilteredCatalog();
+      });
+
+      // Перемикач типу обладнання
+      const typeThumb = document.getElementById('type-thumb');
+      const typeBtns = document.querySelectorAll('.type-btn');
+      typeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          filterState.type = btn.dataset.type;
+          const idx = Number(btn.dataset.idx);
+          typeThumb.style.transform = `translateX(${idx * 100}%)`;
+
+          typeBtns.forEach((b, i) => {
+            const active = i === idx;
+            b.setAttribute('aria-pressed', String(active));
+            b.classList.toggle('text-[var(--volt-text)]', active);
+            b.classList.toggle('font-bold', active);
+            b.classList.toggle('text-[var(--text-muted)]', !active);
+          });
+
+          renderFilteredCatalog();
+        });
+      });
+
+      // Перемикач хімії батареї
+      const chemThumb = document.getElementById('chem-thumb');
+      const chemBtns = document.querySelectorAll('.chem-btn');
+      chemBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          filterState.chemistry = btn.dataset.chem;
+          const idx = Number(btn.dataset.idx);
+          chemThumb.style.transform = `translateX(${idx * 100}%)`;
+
+          chemBtns.forEach((b, i) => {
+            const active = i === idx;
+            b.setAttribute('aria-pressed', String(active));
+            b.classList.toggle('text-[var(--volt-text)]', active);
+            b.classList.toggle('font-bold', active);
+            b.classList.toggle('text-[var(--text-muted)]', !active);
+          });
+
+          renderFilteredCatalog();
+        });
+      });
+
+      // Слайдер бюджету
+      budgetSlider.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        const min = Number(budgetSlider.min);
+        const max = Number(budgetSlider.max);
+        const pct = Math.round(((val - min) / (max - min)) * 100);
+
+        filterState.maxBudget = val;
+        budgetValueEl.textContent = `${formatNumber(val)} ₴`;
+        budgetSlider.style.background = `linear-gradient(to right, #63EE00 0%, #63EE00 ${pct}%, var(--bg-recessed) ${pct}%, var(--bg-recessed) 100%)`;
+
+        renderFilteredCatalog();
+      });
+
+      // Скидання фільтрів та повторний запит
+      document.getElementById('reset-filters-btn').addEventListener('click', () => {
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        filterState.query = '';
+        typeBtns[0].click();
+        chemBtns[0].click();
+
+        const maxVal = Number(budgetSlider.max);
+        budgetSlider.value = String(maxVal);
+        filterState.maxBudget = maxVal;
+        budgetValueEl.textContent = `${formatNumber(maxVal)} ₴`;
+        budgetSlider.style.background = 'linear-gradient(to right, #63EE00 0%, #63EE00 100%, var(--bg-recessed) 100%, var(--bg-recessed) 100%)';
+
+        renderFilteredCatalog();
+      });
+
+      document.getElementById('retry-fetch-btn').addEventListener('click', loadCatalog);
+
+      // Перемикач теми
+      const themeBtn = document.getElementById('theme-toggle');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const nextDark = !document.documentElement.classList.contains('dark');
+          document.documentElement.classList.toggle('dark', nextDark);
+          localStorage.setItem('voltgrid-theme', nextDark ? 'dark' : 'light');
+          themeBtn.setAttribute('aria-pressed', String(nextDark));
+        });
+      }
+
+      // Мобільне меню
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      if (mobileMenuBtn && mobileMenu) {
+        mobileMenuBtn.addEventListener('click', () => {
+          const expanded = mobileMenuBtn.getAttribute('aria-expanded') === 'true';
+          mobileMenuBtn.setAttribute('aria-expanded', String(!expanded));
+          mobileMenu.classList.toggle('hidden');
+        });
+      }
+
+      // Старт асинхронного завантаження
+      loadCatalog();
+    });
+  </script>
+</body>
+</html>
